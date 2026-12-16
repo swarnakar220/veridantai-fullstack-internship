@@ -46,3 +46,10 @@ Returns intern profile information in JSON format.
 
 ## Author
 Tipu Swarnkar
+## Project Status
+
+- Flask backend successfully implemented.
+- Profile API tested successfully.
+- Frontend integrated with backend API.
+- Responsive design implemented.
+- Project tested locally.
