@@ -1,5 +1,5 @@
 from flask import Flask, jsonify, render_template
-
+# Flask application for the VeridantAI intern profile project
 app = Flask(__name__)
 
 @app.route("/")
