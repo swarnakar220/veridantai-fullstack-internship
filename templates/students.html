@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Students List{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <h2>Registered Students</h2>
+
+    <form method="GET" action="/students" class="search-form">
+        <input type="text" name="search"
+               placeholder="Search by student name..."
+               value="{{ search }}">
+        <button type="submit">Search</button>
+        <a href="/students">Clear</a>
+    </form>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>College</th>
+                    <th>Branch</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.id }}</td>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.email }}</td>
+                    <td>{{ student.college }}</td>
+                    <td>{{ student.branch }}</td>
+                    <td>{{ student.created_at }}</td>
+                    <td>
+    <a href="/students/edit/{{ student.id }}">Edit</a>
+
+    <form action="/students/delete/{{ student.id }}" method="POST"
+          style="display:inline;"
+          onsubmit="return confirm('Are you sure you want to delete this student?');">
+        <button type="submit">Delete</button>
+    </form>
+</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">No students found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
