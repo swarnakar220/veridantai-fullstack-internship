@@ -1,35 +1,32 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Intern Profile | Tipu Swarnkar</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
 
-    <div class="container">
-        <header>
-            <h1>Intern Profile</h1>
-            <p>Full Stack Web Development Internship</p>
-        </header>
+{% extends "base.html" %}
 
-        <main class="profile-card">
-            <h2>My Profile</h2>
+{% block title %}Intern Profile | Tipu Swarnkar{% endblock %}
 
-            <div id="profile-data">
-                <p>Loading profile...</p>
-            </div>
+{% block content %}
 
-            <h3>My Skills</h3>
-            <div id="skills" class="skills-list"></div>
-        </main>
+<div class="container">
+    <header>
+        <h1>Intern Profile</h1>
+        <p>Full Stack Web Development Internship</p>
+    </header>
 
-        <footer>
-            <p>Created by Tipu Swarnkar | VeridantAI Internship</p>
-        </footer>
-    </div>
+    <main class="profile-card">
+        <h2>My Profile</h2>
 
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
-</body>
-</html>
+        <div id="profile-data">
+            <p>Loading profile...</p>
+        </div>
+
+        <h3>My Skills</h3>
+        <div id="skills" class="skills-list"></div>
+    </main>
+
+    <footer>
+        <p>Created by Tipu Swarnkar | VeridantAI Internship</p>
+    </footer>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+{% endblock %}
