@@ -1,7 +1,8 @@
+
 import sqlite3
 
-
 DATABASE = "students.db"
+
 
 def get_db_connection():
     conn = sqlite3.connect(DATABASE)
@@ -21,6 +22,22 @@ def create_table():
             branch TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
+    """)
+
+    # Remove duplicate emails, keeping the oldest record
+    conn.execute("""
+        DELETE FROM students
+        WHERE id NOT IN (
+            SELECT MIN(id)
+            FROM students
+            GROUP BY email
+        )
+    """)
+
+    # Make email unique
+    conn.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_students_email
+        ON students(email)
     """)
 
     conn.commit()

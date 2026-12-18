@@ -1,40 +1,36 @@
+
 from flask import Flask, jsonify, render_template, request, redirect, url_for, flash
 from database import create_table, get_db_connection
 import re
+import sqlite3
 
-# Flask application
 app = Flask(__name__)
 
 app.secret_key = "student_registration_secret"
 
 
-# Home Page (Day 1)
+# Home Page
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-# Profile API (Day 1)
+# Profile API
 @app.route("/api/profile")
 def profile():
     return jsonify({
         "name": "Tipu Swarnkar",
         "college": "Samrat Ashok Rajkiya Engineering College (SAREC), Mirzapur",
         "skills": [
-            "HTML",
-            "CSS",
-            "JavaScript",
-            "React.js",
-            "Node.js",
-            "Express.js",
-            "MongoDB",
-            "Git",
-            "GitHub"
+            "HTML", "CSS", "JavaScript", "React.js",
+            "Node.js", "Express.js", "MongoDB",
+            "Git", "GitHub"
         ]
     })
 
 
-# Add Student (CREATE)
+# Add Student
+
 @app.route("/students/add", methods=["GET", "POST"])
 def add_student():
 
@@ -45,36 +41,54 @@ def add_student():
         college = request.form.get("college", "").strip()
         branch = request.form.get("branch", "").strip()
 
-        # Validate required fields
+        form_data = {
+            "name": name,
+            "email": email,
+            "college": college,
+            "branch": branch
+        }
+
         if not all([name, email, college, branch]):
             flash("All fields are required!", "error")
-            return redirect(url_for("add_student"))
+            return render_template(
+                "add_student.html",
+                form_data=form_data
+            )
 
-        # Validate email
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", email):
             flash("Please enter a valid email address!", "error")
-            return redirect(url_for("add_student"))
+            return render_template(
+                "add_student.html",
+                form_data=form_data
+            )
 
-        # Insert student into database
         conn = get_db_connection()
 
-        conn.execute(
-            """INSERT INTO students (name, email, college, branch)
-               VALUES (?, ?, ?, ?)""",
-            (name, email, college, branch)
-        )
+        try:
+            conn.execute(
+                """INSERT INTO students (name, email, college, branch)
+                   VALUES (?, ?, ?, ?)""",
+                (name, email, college, branch)
+            )
+            conn.commit()
+            flash("Student registered successfully!", "success")
 
-        conn.commit()
-        conn.close()
+        except sqlite3.IntegrityError:
+            flash("This email is already registered!", "error")
+            return render_template(
+                "add_student.html",
+                form_data=form_data
+            )
 
-        flash("Student registered successfully!", "success")
+        finally:
+            conn.close()
 
         return redirect(url_for("add_student"))
 
-    return render_template("add_student.html")
+    return render_template("add_student.html", form_data={})
 
 
-# View Students and Search (READ)
+# View Students and Search
 @app.route("/students")
 def students():
 
@@ -83,12 +97,12 @@ def students():
     conn = get_db_connection()
 
     if search:
-        students = conn.execute(
+        student_list = conn.execute(
             "SELECT * FROM students WHERE name LIKE ? ORDER BY id DESC",
             ('%' + search + '%',)
         ).fetchall()
     else:
-        students = conn.execute(
+        student_list = conn.execute(
             "SELECT * FROM students ORDER BY id DESC"
         ).fetchall()
 
@@ -96,13 +110,15 @@ def students():
 
     return render_template(
         "students.html",
-        students=students,
+        students=student_list,
         search=search
     )
 
-# Edit Student (UPDATE)
+
+# Edit Student
 @app.route("/students/edit/<int:id>", methods=["GET", "POST"])
 def edit_student(id):
+
     conn = get_db_connection()
 
     student = conn.execute(
@@ -115,6 +131,7 @@ def edit_student(id):
         return redirect(url_for("students"))
 
     if request.method == "POST":
+
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         college = request.form.get("college", "").strip()
@@ -123,33 +140,52 @@ def edit_student(id):
         if not all([name, email, college, branch]):
             conn.close()
             flash("All fields are required!", "error")
-            return redirect(url_for("edit_student", id=id))
+            return render_template(
+                "edit_student.html",
+                student=request.form,
+                id=id
+            )
 
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             conn.close()
             flash("Please enter a valid email!", "error")
-            return redirect(url_for("edit_student", id=id))
+            return render_template(
+                "edit_student.html",
+                student=request.form,
+                id=id
+            )
 
-        conn.execute(
-            """UPDATE students
-               SET name = ?, email = ?, college = ?, branch = ?
-               WHERE id = ?""",
-            (name, email, college, branch, id)
-        )
+        try:
+            conn.execute(
+                """UPDATE students
+                   SET name = ?, email = ?, college = ?, branch = ?
+                   WHERE id = ?""",
+                (name, email, college, branch, id)
+            )
 
-        conn.commit()
+            conn.commit()
+            flash("Student updated successfully!", "success")
+
+        except sqlite3.IntegrityError:
+            flash("This email is already registered!", "error")
+            conn.close()
+            return render_template(
+                "edit_student.html",
+                student=request.form,
+                id=id
+            )
+
         conn.close()
-
-        flash("Student updated successfully!", "success")
         return redirect(url_for("students"))
 
     conn.close()
     return render_template("edit_student.html", student=student)
 
 
-# Delete Student (DELETE)
+# Delete Student
 @app.route("/students/delete/<int:id>", methods=["POST"])
 def delete_student(id):
+
     conn = get_db_connection()
 
     conn.execute(
@@ -162,22 +198,26 @@ def delete_student(id):
     flash("Student deleted successfully!", "success")
     return redirect(url_for("students"))
 
+
 # GET Students API
 @app.route("/api/students", methods=["GET"])
 def get_students():
+
     conn = get_db_connection()
 
-    students = conn.execute(
+    student_list = conn.execute(
         "SELECT * FROM students ORDER BY id DESC"
     ).fetchall()
 
     conn.close()
 
-    return jsonify([dict(student) for student in students])
+    return jsonify([dict(student) for student in student_list])
+
 
 # POST Students API
 @app.route("/api/students", methods=["POST"])
 def create_student_api():
+
     data = request.get_json(silent=True)
 
     if not data:
@@ -196,20 +236,28 @@ def create_student_api():
 
     conn = get_db_connection()
 
-    cursor = conn.execute(
-        """INSERT INTO students (name, email, college, branch)
-           VALUES (?, ?, ?, ?)""",
-        (name, email, college, branch)
-    )
+    try:
+        cursor = conn.execute(
+            """INSERT INTO students (name, email, college, branch)
+               VALUES (?, ?, ?, ?)""",
+            (name, email, college, branch)
+        )
 
-    conn.commit()
-    student_id = cursor.lastrowid
-    conn.close()
+        conn.commit()
 
-    return jsonify({
-        "message": "Student created successfully",
-        "student_id": student_id
-    }), 201
+        return jsonify({
+            "message": "Student created successfully",
+            "student_id": cursor.lastrowid
+        }), 201
+
+    except sqlite3.IntegrityError:
+        return jsonify({
+            "error": "This email is already registered"
+        }), 400
+
+    finally:
+        conn.close()
+
 
 # Create database table
 create_table()

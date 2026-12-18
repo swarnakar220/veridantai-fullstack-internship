@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Add Student{% endblock %}
@@ -8,26 +9,38 @@
     <h2>Student Registration</h2>
     <p>Enter student details below.</p>
 
-    <form method="POST" action="/students/add">
+    <form method="POST" action="{{ url_for('add_student') }}">
 
         <div class="form-group">
             <label>Full Name</label>
-            <input type="text" name="name" placeholder="Enter full name" required>
+            <input type="text" name="name"
+                   placeholder="Enter full name"
+                   value="{{ form_data.get('name', '') }}"
+                   required>
         </div>
 
         <div class="form-group">
             <label>Email Address</label>
-            <input type="email" name="email" placeholder="Enter email address" required>
+            <input type="email" name="email"
+                   placeholder="Enter email address"
+                   value="{{ form_data.get('email', '') }}"
+                   required>
         </div>
 
         <div class="form-group">
             <label>College</label>
-            <input type="text" name="college" placeholder="Enter college name" required>
+            <input type="text" name="college"
+                   placeholder="Enter college name"
+                   value="{{ form_data.get('college', '') }}"
+                   required>
         </div>
 
         <div class="form-group">
             <label>Branch</label>
-            <input type="text" name="branch" placeholder="Enter branch" required>
+            <input type="text" name="branch"
+                   placeholder="Enter branch"
+                   value="{{ form_data.get('branch', '') }}"
+                   required>
         </div>
 
         <button type="submit">Register Student</button>

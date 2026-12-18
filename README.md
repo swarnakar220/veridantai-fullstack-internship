@@ -1,122 +1,63 @@
-# Student Registration System - VeridantAI Internship
 
-A Full Stack Student Registration Web Application built using Python Flask, SQLite, HTML, CSS, and JavaScript.
+# Student Registration System
+
+A Flask and SQLite based Student Registration System developed during my VeridantAI Full Stack Development Internship.
 
 ## Features
+- Add, view, edit and delete students (CRUD)
+- Student search functionality
+- Email validation
+- Unique email registration
+- Friendly validation error messages
+- REST API for student records
+- SQLite database integration
 
-- Intern profile page with dynamic technical skills.
-- Student registration form.
-- View all registered students.
-- Search students by name.
-- Edit existing student details.
-- Delete student records with confirmation.
-- Form validation for required fields and email.
-- REST API for student data.
-- Responsive frontend design.
-- Common navigation bar using Flask Jinja templates.
-
-## Technologies Used
-
+## Tech Stack
 - Python
 - Flask
 - SQLite
-- HTML5
-- CSS3
+- HTML
+- CSS
 - JavaScript
-- Jinja2
-- REST API
-- Git and GitHub
 
-## Installation and Setup
+## Installation
 
 1. Clone the repository:
+   git clone https://github.com/swarnakar220/veridantai-fullstack-internship.git
 
-   `git clone https://github.com/swarnakar220/veridantai-fullstack-internship.git`
+2. Open project folder:
+   cd veridantai-fullstack-internship
 
-2. Open the project directory:
+3. Create virtual environment:
+   python -m venv venv
 
-   `cd veridantai-fullstack-internship`
-
-3. Create a virtual environment:
-
-   `python -m venv venv`
-
-4. Activate the environment (Windows):
-
-   `.\venv\Scripts\Activate.ps1`
+4. Activate environment:
+   venv\Scripts\activate
 
 5. Install dependencies:
+   pip install -r requirements.txt
 
-   `pip install -r requirements.txt`
+6. Run application:
+   python app.py
 
-6. Run the application:
+7. Open browser:
+   http://127.0.0.1:5000
 
-   `python app.py`
+## API Routes
 
-7. Open in browser:
-
-   `http://127.0.0.1:5000`
-
-## Application Routes
-
-| Method | Route | Description |
+| Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Home / Intern Profile |
-| GET | `/students` | View and search students |
-| GET, POST | `/students/add` | Register a student |
-| GET, POST | `/students/edit/<id>` | Update student details |
-| POST | `/students/delete/<id>` | Delete a student |
+| GET | /api/profile | Get profile |
+| GET | /api/students | Get all students |
+| POST | /api/students | Add a student |
 
-## REST API Endpoints
+## Screenshots
 
-### 1. GET /api/profile
+### Student Registration Form
+![Add Student](screenshots/add-student.png)
 
-Returns intern profile information in JSON format.
+### Student List
+![Students List](screenshots/students-list.png)
 
-### 2. GET /api/students
-
-Returns all registered students in JSON format.
-
-### 3. POST /api/students
-
-Creates a new student using JSON request data.
-
-Example JSON:
-
-```json
-{
-  "name": "Amit Sharma",
-  "email": "amit@gmail.com",
-  "college": "ABC College",
-  "branch": "IT"
-}
-```
-
-Successful response: `201 Created`
-
-## Database
-
-SQLite database is used to store student information.
-
-Student fields:
-- ID
-- Name
-- Email
-- College
-- Branch
-- Created At
-
-## Author
-
-Tipu Swarnkar
-
-## Project Status
-
-- Flask backend implemented successfully.
-- SQLite database integrated.
-- Complete CRUD operations implemented and tested.
-- Student search functionality working.
-- GET and POST REST APIs tested successfully.
-- Responsive frontend styling implemented.
-- Jinja template inheritance and common navigation integrated.
-- Project tested locally.
+### Duplicate Email Validation
+![Duplicate Email](screenshots/duplicate-email.png)
