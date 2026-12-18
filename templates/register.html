@@ -1,0 +1,41 @@
+
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h2>Create Account</h2>
+    <p>Register to access the Student Registration System.</p>
+
+    <form method="POST" action="{{ url_for('register') }}">
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="name"
+                   placeholder="Enter your name" required>
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email"
+                   placeholder="Enter your email" required>
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password"
+                   placeholder="Minimum 6 characters" required>
+        </div>
+
+        <button type="submit">Register</button>
+
+    </form>
+
+    <p>Already have an account?
+        <a href="{{ url_for('login') }}">Login here</a>
+    </p>
+</div>
+
+{% endblock %}

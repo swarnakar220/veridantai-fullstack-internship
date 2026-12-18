@@ -1,5 +1,6 @@
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.db
 .env
-students.db
+.pytest_cache/

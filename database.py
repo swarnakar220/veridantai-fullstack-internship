@@ -13,6 +13,7 @@ def get_db_connection():
 def create_table():
     conn = get_db_connection()
 
+    # Students table
     conn.execute("""
         CREATE TABLE IF NOT EXISTS students (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,20 +25,21 @@ def create_table():
         )
     """)
 
-    # Remove duplicate emails, keeping the oldest record
-    conn.execute("""
-        DELETE FROM students
-        WHERE id NOT IN (
-            SELECT MIN(id)
-            FROM students
-            GROUP BY email
-        )
-    """)
-
-    # Make email unique
+    # Unique student email
     conn.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS idx_students_email
         ON students(email)
+    """)
+
+    # Users table
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
     """)
 
     conn.commit()

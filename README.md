@@ -61,3 +61,32 @@ A Flask and SQLite based Student Registration System developed during my Veridan
 
 ### Duplicate Email Validation
 ![Duplicate Email](screenshots/duplicate-email.png)
+## Day 3 – Authentication & Pagination
+
+### Features
+- User Registration and Login
+- Secure Password Hashing
+- User Logout
+- Protected Student Add, Edit and Delete Routes
+- Public Student Listing and Search
+- Pagination (10 students per page)
+- Custom 404 Error Page
+- REST API Authentication
+- Environment-based SECRET_KEY
+- Automated Testing using Pytest
+
+### Testing
+Run tests using:
+
+```bash
+pytest -v
+### Day 3 Screenshots
+
+**Registration Page**
+![Registration](screenshots/register.png)
+
+**Login Page**
+![Login](screenshots/login.png)
+
+**Pytest Results**
+![Pytest Results](screenshots/pytest-result.png)

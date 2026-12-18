@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,23 +11,36 @@
 
     <nav class="navbar">
         <h2>Student Registration</h2>
+
         <div>
-            <a href="/">Home</a>
-            <a href="/students">Students</a>
-            <a href="/students/add">Add Student</a>
+         <a href="/">Home</a>
+            <a href="{{ url_for('students') }}">Students</a>
+
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('add_student') }}">Add Student</a>
+
+                <span>Welcome, {{ current_user.name }}</span>
+
+                <form method="POST" action="{{ url_for('logout') }}" style="display:inline;">
+                    <button type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+            {% endif %}
         </div>
     </nav>
 
     <main class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-        {% for category, message in messages %}
-            <div class="alert {{ category }}">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
 
         {% block content %}{% endblock %}
     </main>
