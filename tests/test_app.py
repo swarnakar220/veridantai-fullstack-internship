@@ -91,3 +91,32 @@ def test_post_api_with_login(client):
     })
 
     assert response.status_code == 201
+def test_post_api_with_invalid_email(client):
+    register_and_login(client)
+
+    response = client.post("/api/students", json={
+        "name": "Rahul",
+        "email": "invalid-email",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    assert response.status_code == 400
+
+
+def test_login_with_wrong_password(client):
+    client.post("/register", data={
+        "name": "Test User",
+        "email": "test@example.com",
+        "password": "password123"
+    })
+
+    client.post("/login", data={
+        "email": "test@example.com",
+        "password": "wrongpassword"
+    })
+
+    response = client.get("/students/add")
+
+    assert response.status_code == 302
+    assert "/login" in response.location
