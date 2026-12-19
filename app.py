@@ -331,6 +331,7 @@ def get_students_api():
 
 
 # POST STUDENT API - LOGIN REQUIRED
+
 @app.route("/api/students", methods=["POST"])
 def create_student_api():
     if not current_user.is_authenticated:
@@ -338,12 +339,21 @@ def create_student_api():
             "error": "Authentication required. Please login first."
         }), 401
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
 
-    name = str(data.get("name", "")).strip()
-    email = str(data.get("email", "")).strip()
-    college = str(data.get("college", "")).strip()
-    branch = str(data.get("branch", "")).strip()
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON data!"}), 400
+
+    fields = ["name", "email", "college", "branch"]
+
+    # Check that all fields contain text values
+    if not all(isinstance(data.get(field), str) for field in fields):
+        return jsonify({"error": "All fields must contain text values!"}), 400
+
+    name = data["name"].strip()
+    email = data["email"].strip()
+    college = data["college"].strip()
+    branch = data["branch"].strip()
 
     if not all([name, email, college, branch]):
         return jsonify({"error": "All fields are required!"}), 400
@@ -359,10 +369,10 @@ def create_student_api():
             (name, email, college, branch)
         )
         conn.commit()
-        student_id = cursor.lastrowid
 
         student = conn.execute(
-            "SELECT * FROM students WHERE id = ?", (student_id,)
+            "SELECT * FROM students WHERE id = ?",
+            (cursor.lastrowid,)
         ).fetchone()
 
         return jsonify(dict(student)), 201
