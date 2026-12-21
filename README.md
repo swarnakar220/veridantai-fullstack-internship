@@ -90,3 +90,24 @@ pytest -v
 
 **Pytest Results**
 ![Pytest Results](screenshots/pytest-result.png)
+## Day 4 - REST API Documentation
+
+### Student APIs
+
+| Method | Endpoint | Login Required | Description |
+|---|---|---|---|
+| GET | `/api/students` | No | Get all students with search and pagination |
+| POST | `/api/students` | Yes | Create a new student |
+| GET | `/api/students/<id>` | No | Get student by ID |
+| PUT | `/api/students/<id>` | Yes | Update student details |
+| DELETE | `/api/students/<id>` | Yes | Delete student by ID |
+
+### Request Body (POST / PUT)
+
+```json
+{
+  "name": "Amit Kumar",
+  "email": "amit@example.com",
+  "college": "SAREC",
+  "branch": "Information Technology"
+}

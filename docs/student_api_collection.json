@@ -1,0 +1,303 @@
+{
+  "info": {
+    "_postman_id": "b7b85a6a-ec8f-4b2a-90f1-ef70a953b7ec",
+    "name": "New Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59193789",
+    "_collection_link": "https://go.postman.co/collection/59193789-b7b85a6a-ec8f-4b2a-90f1-ef70a953b7ec?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "New Request",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "email",
+              "value": "test@example.com"
+            },
+            {
+              "key": "password",
+              "value": "password123"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/login",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "login"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Register User",
+          "originalRequest": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "tipu@example.com"
+                },
+                {
+                  "key": "password",
+                  "value": "password123"
+                },
+                {
+                  "key": "name",
+                  "value": "Tipu"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/register",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "html",
+          "header": [
+            {
+              "key": "Server",
+              "value": "Werkzeug/3.1.9 Python/3.13.0"
+            },
+            {
+              "key": "Date",
+              "value": "Mon, 21 Dec 2026 05:34:39 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "text/html; charset=utf-8"
+            },
+            {
+              "key": "Content-Length",
+              "value": "1491"
+            },
+            {
+              "key": "Vary",
+              "value": "Cookie"
+            },
+            {
+              "key": "Set-Cookie",
+              "value": "session=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; HttpOnly; Path=/"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "cookie": [],
+          "body": "\n\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Login</title>\n    <link rel=\"stylesheet\" href=\"/static/style.css\">\n</head>\n<body>\n\n    <nav class=\"navbar\">\n        <h2>Student Registration</h2>\n\n        <div>\n         <a href=\"/\">Home</a>\n            <a href=\"/students\">Students</a>\n\n            \n                <a href=\"/login\">Login</a>\n                <a href=\"/register\">Register</a>\n            \n        </div>\n    </nav>\n\n    <main class=\"container\">\n        \n            \n                \n                    <div class=\"alert error\">\n                        Invalid email or password!\n                    </div>\n                \n            \n        \n\n        \n\n<div class=\"form-container\">\n    <h2>User Login</h2>\n    <p>Login to access your account.</p>\n\n    <form method=\"POST\" action=\"/login\">\n\n        <div class=\"form-group\">\n            <label>Email Address</label>\n            <input type=\"email\" name=\"email\"\n                   placeholder=\"Enter your email\" required>\n        </div>\n\n        <div class=\"form-group\">\n            <label>Password</label>\n            <input type=\"password\" name=\"password\"\n                   placeholder=\"Enter your password\" required>\n        </div>\n\n        <button type=\"submit\">Login</button>\n\n    </form>\n\n    <p>Don't have an account?\n        <a href=\"/register\">Register here</a>\n    </p>\n</div>\n\n\n    </main>\n\n</body>\n</html>"
+        }
+      ]
+    },
+    {
+      "name": "Register User",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "email",
+              "value": "tipu@example.com"
+            },
+            {
+              "key": "password",
+              "value": "password123"
+            },
+            {
+              "key": "name",
+              "value": "Tipu"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/register",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "register"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create Student",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "update student",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"name\": \"Amit Kumar Updated\",\r\n    \"email\": \"amit@example.com\",\r\n    \"college\": \"SAREC Mirzapur\",\r\n    \"branch\": \"Information Technology\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/students/19",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "students",
+            "19"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create Student",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"Amit Kumar\",\r\n  \"email\": \"amit@example.com\",\r\n  \"college\": \"SAREC\",\r\n  \"branch\": \"Information Technology\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/students",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "email",
+              "value": "tipu@example.com"
+            },
+            {
+              "key": "password",
+              "value": "password123"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/login",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5000/api/students/19",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "students",
+            "19"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

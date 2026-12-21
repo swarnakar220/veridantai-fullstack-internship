@@ -104,6 +104,7 @@ def test_post_api_with_invalid_email(client):
     assert response.status_code == 400
 
 
+
 def test_login_with_wrong_password(client):
     client.post("/register", data={
         "name": "Test User",
@@ -120,3 +121,102 @@ def test_login_with_wrong_password(client):
 
     assert response.status_code == 302
     assert "/login" in response.location
+
+
+def test_get_single_student_api(client):
+    register_and_login(client)
+
+    create_response = client.post("/api/students", json={
+        "name": "Amit",
+        "email": "amit@example.com",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    student_id = create_response.get_json()["id"]
+    response = client.get(f"/api/students/{student_id}")
+
+    assert response.status_code == 200
+    assert response.is_json
+    assert response.get_json()["name"] == "Amit"
+
+
+def test_get_single_student_not_found(client):
+    response = client.get("/api/students/999")
+
+    assert response.status_code == 404
+    assert response.is_json
+
+
+def test_update_student_api(client):
+    register_and_login(client)
+
+    create_response = client.post("/api/students", json={
+        "name": "Amit",
+        "email": "amit@example.com",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    student_id = create_response.get_json()["id"]
+
+    response = client.put(f"/api/students/{student_id}", json={
+        "name": "Rahul",
+        "email": "rahul@example.com",
+        "college": "REC Mirzapur",
+        "branch": "CSE"
+    })
+
+    assert response.status_code == 200
+    assert response.get_json()["name"] == "Rahul"
+
+
+def test_update_student_api_invalid_data(client):
+    register_and_login(client)
+
+    response = client.put("/api/students/1", json={
+        "name": "Rahul",
+        "email": "invalid-email",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    assert response.status_code == 400
+
+
+def test_update_student_api_without_login(client):
+    response = client.put("/api/students/1", json={
+        "name": "Rahul",
+        "email": "rahul@example.com",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    assert response.status_code == 401
+
+
+def test_delete_student_api(client):
+    register_and_login(client)
+
+    create_response = client.post("/api/students", json={
+        "name": "Amit",
+        "email": "amit@example.com",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+
+    student_id = create_response.get_json()["id"]
+    response = client.delete(f"/api/students/{student_id}")
+
+    assert response.status_code == 204
+
+    get_response = client.get(f"/api/students/{student_id}")
+    assert get_response.status_code == 404
+
+
+def test_delete_student_api_not_found(client):
+    register_and_login(client)
+
+    response = client.delete("/api/students/999")
+
+    assert response.status_code == 404
