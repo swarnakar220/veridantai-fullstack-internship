@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Live Students{% endblock %}
+
+{% block content %}
+
+<div class="container" data-authenticated="{{ current_user.is_authenticated | tojson }}">
+    <h2>Live Students Dashboard</h2>
+
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="Search students by name..."
+    >
+
+    <div id="loading">Loading students...</div>
+    <div id="errorMessage"></div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>College</th>
+                    <th>Branch</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentsTableBody"></tbody>
+        </table>
+    </div>
+
+    <div id="emptyMessage" hidden>No students found.</div>
+
+    <div class="pagination">
+        <button id="prevBtn" disabled>Previous</button>
+        <span id="pageInfo">Page 1</span>
+        <button id="nextBtn" disabled>Next</button>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='students_live.js') }}"></script>
+
+{% endblock %}

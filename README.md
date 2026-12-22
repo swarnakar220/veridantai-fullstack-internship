@@ -151,3 +151,31 @@ The API returns students with search and pagination in the following format:
 **Example:**
 
 `GET /api/students?search=Amit&page=1&per_page=10`
+## Day 5 – PostgreSQL Integration & Live Students Dashboard
+
+### Work Completed
+- Integrated Neon PostgreSQL database for cloud deployment.
+- Added SQLite fallback for local development and testing.
+- Implemented a Live Students Dashboard using JavaScript Fetch API.
+- Added dynamic student data loading without page refresh.
+- Implemented search by student name and email.
+- Added pagination with Previous and Next buttons.
+- Implemented Edit and Delete functionality using REST APIs.
+- Added authentication-based access control for Edit and Delete actions.
+- Added loading, empty, and error states.
+- Used `textContent` to safely display student data.
+- Added automated tests for the Live Students page.
+
+### Database
+- Local Development: SQLite
+- Production: Neon PostgreSQL
+
+### Live Dashboard
+`/students/live`
+
+### Testing
+- Test Framework: Pytest
+- Total Tests Passed: 17
+
+### Technologies Used
+Python, Flask, SQLite, PostgreSQL, Neon, JavaScript, HTML, CSS, REST API, Pytest, Git, GitHub.

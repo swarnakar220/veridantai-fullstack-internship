@@ -10,6 +10,7 @@ from flask_login import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import create_table, get_db_connection
 import sqlite3
+import psycopg
 import re
 import os
 import math
@@ -113,7 +114,8 @@ def register():
             flash("Registration successful! Please login.", "success")
             return redirect(url_for("login"))
 
-        except sqlite3.IntegrityError:
+
+        except (sqlite3.IntegrityError, psycopg.IntegrityError):
             flash("Email already registered!", "error")
 
         finally:
@@ -197,7 +199,7 @@ def add_student():
             flash("Student registered successfully!", "success")
             return redirect(url_for("students"))
 
-        except sqlite3.IntegrityError:
+        except (sqlite3.IntegrityError, psycopg.IntegrityError):
             flash("This email is already registered!", "error")
             return render_template(
                 "add_student.html", form_data=form_data
@@ -226,9 +228,9 @@ def students():
 
     if search:
         count = conn.execute(
-            "SELECT COUNT(*) FROM students WHERE name LIKE ?",
+            """SELECT COUNT(*) AS count FROM students WHERE name LIKE ?""",
             ('%' + search + '%',)
-        ).fetchone()[0]
+        ).fetchone()["count"]
 
         student_list = conn.execute(
             """SELECT * FROM students WHERE name LIKE ?
@@ -237,8 +239,8 @@ def students():
         ).fetchall()
     else:
         count = conn.execute(
-            "SELECT COUNT(*) FROM students"
-        ).fetchone()[0]
+           "SELECT COUNT(*) AS count FROM students"
+        ).fetchone()["count"]
 
         student_list = conn.execute(
             """SELECT * FROM students ORDER BY id DESC
@@ -260,6 +262,11 @@ def students():
         page=page,
         total_pages=total_pages
     )
+# LIVE STUDENTS PAGE
+@app.route("/students/live")
+
+def live_students():
+    return render_template("students_live.html")
 
 
 # EDIT STUDENT
@@ -299,7 +306,7 @@ def edit_student(id):
                 flash("Student updated successfully!", "success")
                 return redirect(url_for("students"))
 
-            except sqlite3.IntegrityError:
+            except (sqlite3.IntegrityError, psycopg.IntegrityError):
                 flash("This email is already registered!", "error")
 
         student = conn.execute(
@@ -322,6 +329,7 @@ def delete_student(id):
     flash("Student deleted successfully!", "success")
     return redirect(url_for("students"))
 
+
 # GET STUDENTS API - SEARCH + PAGINATION
 @app.route("/api/students", methods=["GET"])
 def get_students_api():
@@ -332,13 +340,16 @@ def get_students_api():
         page = max(1, int(request.args.get("page", 1)))
         per_page = int(request.args.get("per_page", 10))
     except ValueError:
-        return jsonify({"error": "Invalid pagination parameters!"}), 400
+        return jsonify({
+            "error": "Invalid pagination parameters!"
+        }), 400
 
     if per_page < 1:
-        return jsonify({"error": "per_page must be at least 1!"}), 400
+        return jsonify({
+            "error": "per_page must be at least 1!"
+        }), 400
 
     per_page = min(per_page, 50)
-
     offset = (page - 1) * per_page
 
     conn = get_db_connection()
@@ -346,26 +357,29 @@ def get_students_api():
     try:
         if search:
             count = conn.execute(
-                """SELECT COUNT(*) FROM students
+                """SELECT COUNT(*) AS count
+                   FROM students
                    WHERE name LIKE ? OR email LIKE ?""",
                 (f"%{search}%", f"%{search}%")
-            ).fetchone()[0]
+            ).fetchone()["count"]
 
             students_data = conn.execute(
                 """SELECT * FROM students
                    WHERE name LIKE ? OR email LIKE ?
-                   ORDER BY id DESC LIMIT ? OFFSET ?""",
+                   ORDER BY id DESC
+                   LIMIT ? OFFSET ?""",
                 (f"%{search}%", f"%{search}%", per_page, offset)
             ).fetchall()
 
         else:
             count = conn.execute(
-                "SELECT COUNT(*) FROM students"
-            ).fetchone()[0]
+                "SELECT COUNT(*) AS count FROM students"
+            ).fetchone()["count"]
 
             students_data = conn.execute(
                 """SELECT * FROM students
-                   ORDER BY id DESC LIMIT ? OFFSET ?""",
+                   ORDER BY id DESC
+                   LIMIT ? OFFSET ?""",
                 (per_page, offset)
             ).fetchall()
 
@@ -380,6 +394,7 @@ def get_students_api():
 
     finally:
         conn.close()
+
 # GET SINGLE STUDENT API
 @app.route("/api/students/<int:id>", methods=["GET"])
 def get_single_student_api(id):
@@ -433,20 +448,22 @@ def create_student_api():
     try:
         cursor = conn.execute(
             """INSERT INTO students (name, email, college, branch)
-               VALUES (?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?)
+               RETURNING id""",
             (name, email, college, branch)
         )
 
+        student_id = cursor.fetchone()["id"]
         conn.commit()
 
         student = conn.execute(
             "SELECT * FROM students WHERE id = ?",
-            (cursor.lastrowid,)
+            (student_id,)
         ).fetchone()
 
         return jsonify(dict(student)), 201
 
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, psycopg.IntegrityError):
         return jsonify({
             "error": "This email is already registered!"
         }), 400
@@ -510,7 +527,7 @@ def update_student_api(id):
 
         return jsonify(dict(updated_student)), 200
 
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, psycopg.IntegrityError):
         return jsonify({
             "error": "This email is already registered!"
         }), 400
@@ -549,42 +566,7 @@ def delete_student_api(id):
     finally:
         conn.close()
 
-    # Check that all fields contain text values
-    if not all(isinstance(data.get(field), str) for field in fields):
-        return jsonify({"error": "All fields must contain text values!"}), 400
 
-    name = data["name"].strip()
-    email = data["email"].strip()
-    college = data["college"].strip()
-    branch = data["branch"].strip()
-
-    if not all([name, email, college, branch]):
-        return jsonify({"error": "All fields are required!"}), 400
-
-    if not valid_email(email):
-        return jsonify({"error": "Invalid email address!"}), 400
-
-    conn = get_db_connection()
-    try:
-        cursor = conn.execute(
-            """INSERT INTO students (name, email, college, branch)
-               VALUES (?, ?, ?, ?)""",
-            (name, email, college, branch)
-        )
-        conn.commit()
-
-        student = conn.execute(
-            "SELECT * FROM students WHERE id = ?",
-            (cursor.lastrowid,)
-        ).fetchone()
-
-        return jsonify(dict(student)), 201
-
-    except sqlite3.IntegrityError:
-        return jsonify({"error": "This email is already registered!"}), 400
-
-    finally:
-        conn.close()
 
 
 # JSON ERROR HANDLERS FOR API

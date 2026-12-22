@@ -1,12 +1,12 @@
+
 import sys
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pytest
 import database
 import app as app_module
-
 
 
 @pytest.fixture
@@ -42,6 +42,10 @@ def test_home_page(client):
     response = client.get("/")
     assert response.status_code == 200
 
+def test_live_students_page(client):
+    response = client.get("/students/live")
+    assert response.status_code == 200    
+
 
 def test_registration(client):
     response = client.post("/register", data={
@@ -64,10 +68,24 @@ def test_protected_route(client):
     assert "/login" in response.location
 
 
+# GET STUDENTS API TEST
 def test_get_students_api(client):
     response = client.get("/api/students")
+
     assert response.status_code == 200
     assert response.is_json
+
+    data = response.get_json()
+
+    assert "items" in data
+    assert "page" in data
+    assert "total" in data
+    assert "pages" in data
+
+    assert isinstance(data["items"], list)
+    assert data["page"] == 1
+    assert data["total"] == 0
+    assert data["pages"] == 1
 
 
 def test_post_api_without_login(client):
@@ -91,6 +109,8 @@ def test_post_api_with_login(client):
     })
 
     assert response.status_code == 201
+
+
 def test_post_api_with_invalid_email(client):
     register_and_login(client)
 
@@ -102,7 +122,6 @@ def test_post_api_with_invalid_email(client):
     })
 
     assert response.status_code == 400
-
 
 
 def test_login_with_wrong_password(client):
