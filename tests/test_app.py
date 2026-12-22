@@ -239,3 +239,19 @@ def test_delete_student_api_not_found(client):
     response = client.delete("/api/students/999")
 
     assert response.status_code == 404
+def test_database_url_connection(monkeypatch):
+    class FakeConnection:
+        pass
+
+    fake_connection = FakeConnection()
+    monkeypatch.setattr(database, "DATABASE_URL", "postgresql://test:test@localhost/testdb")
+
+    def fake_connect(*args, **kwargs):
+        return fake_connection
+
+    monkeypatch.setattr(database.psycopg, "connect", fake_connect)
+
+    conn = database.get_db_connection()
+
+    assert conn.is_postgres is True
+    assert conn.connection is fake_connection
