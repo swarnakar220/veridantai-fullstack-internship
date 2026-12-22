@@ -1,108 +1,158 @@
-
 # Student Registration System
 
-A Flask and SQLite based Student Registration System developed during my VeridantAI Full Stack Development Internship.
+A full-stack Student Registration System developed using Flask, SQLite, PostgreSQL, HTML, CSS, and JavaScript during my **VeridantAI Full Stack Development Internship**.
 
-## Features
-- Add, view, edit and delete students (CRUD)
-- Student search functionality
-- Email validation
-- Unique email registration
-- Friendly validation error messages
-- REST API for student records
-- SQLite database integration
+The project started with basic Flask routes and gradually evolved into a secure student management application with authentication, REST APIs, database integration, and a dynamic Live Students Dashboard.
 
-## Tech Stack
-- Python
-- Flask
-- SQLite
-- HTML
-- CSS
-- JavaScript
+## Project Features
 
-## Installation
-
-1. Clone the repository:
-   git clone https://github.com/swarnakar220/veridantai-fullstack-internship.git
-
-2. Open project folder:
-   cd veridantai-fullstack-internship
-
-3. Create virtual environment:
-   python -m venv venv
-
-4. Activate environment:
-   venv\Scripts\activate
-
-5. Install dependencies:
-   pip install -r requirements.txt
-
-6. Run application:
-   python app.py
-
-7. Open browser:
-   http://127.0.0.1:5000
-
-## API Routes
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | /api/profile | Get profile |
-| GET | /api/students | Get all students |
-| POST | /api/students | Add a student |
-
-## Screenshots
-
-### Student Registration Form
-![Add Student](screenshots/add-student.png)
-
-### Student List
-![Students List](screenshots/students-list.png)
-
-### Duplicate Email Validation
-![Duplicate Email](screenshots/duplicate-email.png)
-## Day 3 – Authentication & Pagination
-
-### Features
-- User Registration and Login
+- Student Registration and Management (CRUD)
+- User Registration, Login and Logout
 - Secure Password Hashing
-- User Logout
-- Protected Student Add, Edit and Delete Routes
-- Public Student Listing and Search
-- Pagination (10 students per page)
-- Custom 404 Error Page
-- REST API Authentication
-- Environment-based SECRET_KEY
+- Protected Student Add, Edit and Delete Operations
+- Public Student Listing
+- Search Students by Name and Email
+- Pagination
+- Email Validation
+- Unique Email Constraint
+- Friendly Validation Error Messages
+- REST API Integration
+- API Authentication and Authorization
+- JSON Input Validation
+- Neon PostgreSQL Cloud Database
+- SQLite Support for Local Development
+- Live Students Dashboard using JavaScript Fetch API
+- Dynamic Data Loading without Page Refresh
+- Loading, Empty and Error States
 - Automated Testing using Pytest
 
-### Testing
-Run tests using:
+## Tech Stack
 
-```bash
-pytest -v
+| Technology | Purpose |
+|---|---|
+| Python | Backend Programming |
+| Flask | Web Framework |
+| SQLite | Local Database |
+| PostgreSQL | Production Database |
+| Neon | Cloud PostgreSQL Hosting |
+| HTML5 | Structure |
+| CSS3 | Styling |
+| JavaScript | Dynamic Frontend |
+| Flask-Login | User Authentication |
+| Werkzeug | Password Hashing |
+| Psycopg | PostgreSQL Connectivity |
+| Pytest | Automated Testing |
+| Git & GitHub | Version Control |
+| Render | Application Deployment |
+
+## Day 1 – Flask Application Setup
+
+### Work Completed
+
+- Created Flask application.
+- Configured project structure.
+- Implemented home route (`/`).
+- Created profile API (`/api/profile`).
+- Returned profile information in JSON format.
+- Tested application locally.
+
+### Day 1 Screenshot
+
+![Intern Profile](screenshots/intern-profile.png)
+
+## Day 2 – Student CRUD Operations
+
+### Work Completed
+
+- Integrated SQLite database.
+- Created students table.
+- Implemented Add Student functionality.
+- Implemented View Students functionality.
+- Implemented Edit Student functionality.
+- Implemented Delete Student functionality.
+- Added student search.
+- Added form validation.
+- Implemented unique email constraint.
+- Added friendly duplicate email error messages.
+
+### Day 2 Screenshots
+
+**Student Registration**
+
+![Add Student](screenshots/add-student.png)
+
+**Student List**
+
+![Student List](screenshots/students-list.png)
+
+**Duplicate Email Validation**
+
+![Duplicate Email](screenshots/duplicate-email.png)
+
+## Day 3 – Authentication and Pagination
+
+### Work Completed
+
+- Implemented User Registration.
+- Implemented Login and Logout.
+- Added secure password hashing.
+- Displayed logged-in user's name in navigation.
+- Protected student Add, Edit and Delete routes.
+- Kept student listing and search publicly accessible.
+- Implemented pagination (10 students per page).
+- Preserved search terms during pagination.
+- Created custom 404 error page.
+- Added authentication protection to student APIs.
+- Configured environment-based SECRET_KEY.
+- Configured a separate test database.
+
 ### Day 3 Screenshots
 
 **Registration Page**
+
 ![Registration](screenshots/register.png)
 
 **Login Page**
+
 ![Login](screenshots/login.png)
 
-**Pytest Results**
-![Pytest Results](screenshots/pytest-result.png)
-## Day 4 - REST API Documentation
+**Pagination**
 
-### Student APIs
+![Pagination](screenshots/pagination.png)
 
-| Method | Endpoint | Login Required | Description |
+## Day 4 – Secure REST API Development
+
+### Work Completed
+
+- Implemented REST APIs for student records.
+- Added GET API to retrieve all students.
+- Added GET API to retrieve a student by ID.
+- Implemented POST API to create a student.
+- Implemented PUT API to update student details.
+- Implemented DELETE API to delete a student.
+- Protected POST, PUT and DELETE APIs with authentication.
+- Returned HTTP 401 for unauthenticated requests.
+- Added JSON request validation.
+- Added input type validation.
+- Added required field validation.
+- Added email format validation.
+- Handled duplicate email errors.
+- Added student not found handling (404).
+- Implemented search by student name and email.
+- Added pagination support to GET API.
+- Tested API responses and error cases using Pytest.
+
+### Student API Documentation
+
+| Method | Endpoint | Authentication | Description |
 |---|---|---|---|
-| GET | `/api/students` | No | Get all students with search and pagination |
+| GET | `/api/students` | No | Get students with search and pagination |
 | POST | `/api/students` | Yes | Create a new student |
 | GET | `/api/students/<id>` | No | Get student by ID |
 | PUT | `/api/students/<id>` | Yes | Update student details |
 | DELETE | `/api/students/<id>` | Yes | Delete student by ID |
 
-### Request Body (POST / PUT)
+### POST / PUT Request Body
 
 ```json
 {
@@ -111,10 +161,21 @@ pytest -v
   "college": "SAREC",
   "branch": "Information Technology"
 }
+```
 
-### GET /api/students - Response Format
+### GET API Query Parameters
 
-The API returns students with search and pagination in the following format:
+| Parameter | Description |
+|---|---|
+| search | Search by student name or email |
+| page | Select page number |
+| per_page | Records per page (default 10, maximum 50) |
+
+Example:
+
+`GET /api/students?search=Amit&page=1&per_page=10`
+
+### GET API Response Format
 
 ```json
 {
@@ -133,49 +194,205 @@ The API returns students with search and pagination in the following format:
 }
 ```
 
-**Response Fields:**
+### Day 4 Screenshots
 
-| Field | Description |
-|---|---|
-| items | List of students on the current page |
-| page | Current page number |
-| total | Total matching students |
-| pages | Total number of pages |
+**POST Student API**
 
-**Query Parameters:**
+![POST API](screenshots/post-student-api.png)
 
-- `search` - Search students by name or email.
-- `page` - Select the page number.
-- `per_page` - Number of students per page (default: 10, maximum: 50).
+**PUT Student API**
 
-**Example:**
+![PUT API](screenshots/put-student.png)
 
-`GET /api/students?search=Amit&page=1&per_page=10`
-## Day 5 – PostgreSQL Integration & Live Students Dashboard
+**GET Student API**
+
+![GET API](screenshots/get%20student%20api.png)
+
+## Day 5 – PostgreSQL Integration and Live Dashboard
 
 ### Work Completed
-- Integrated Neon PostgreSQL database for cloud deployment.
+
+- Integrated Neon PostgreSQL for cloud database hosting.
 - Added SQLite fallback for local development and testing.
-- Implemented a Live Students Dashboard using JavaScript Fetch API.
-- Added dynamic student data loading without page refresh.
+- Updated database connection handling to support both databases.
+- Added PostgreSQL-compatible database queries.
+- Configured database connection using `DATABASE_URL`.
+- Implemented Live Students Dashboard.
+- Integrated JavaScript Fetch API.
+- Added dynamic student loading without page refresh.
 - Implemented search by student name and email.
-- Added pagination with Previous and Next buttons.
-- Implemented Edit and Delete functionality using REST APIs.
-- Added authentication-based access control for Edit and Delete actions.
-- Added loading, empty, and error states.
-- Used `textContent` to safely display student data.
-- Added automated tests for the Live Students page.
+- Added Previous and Next pagination buttons.
+- Implemented Edit and Delete operations using REST APIs.
+- Added authentication-based visibility for Edit and Delete actions.
+- Kept student listing publicly accessible.
+- Added loading, empty and error states.
+- Used JavaScript `textContent` for safe student data rendering.
+- Added automated testing for the Live Students page.
 
-### Database
-- Local Development: SQLite
-- Production: Neon PostgreSQL
+### Database Configuration
 
-### Live Dashboard
+| Environment | Database |
+|---|---|
+| Local Development | SQLite |
+| Production Deployment | Neon PostgreSQL |
+
+### Live Students Dashboard
+
+Dashboard Route:
+
 `/students/live`
 
-### Testing
-- Test Framework: Pytest
-- Total Tests Passed: 17
+### Day 5 Screenshots
 
-### Technologies Used
-Python, Flask, SQLite, PostgreSQL, Neon, JavaScript, HTML, CSS, REST API, Pytest, Git, GitHub.
+**Live Students Dashboard**
+
+![Live Dashboard](screenshots/live-students.png)
+
+**Live Search**
+
+![Live Search](screenshots/live-search.png)
+
+**Edit Student**
+
+![Edit Student](screenshots/edit%20student.png)
+
+**Delete Student**
+
+![Delete Student](screenshots/delete-student.png)
+
+**Neon PostgreSQL Tables**
+
+![Neon Tables](screenshots/neon-tables.png)
+
+**Render Deployment**
+
+![Render Deployment](screenshots/render-deployment.png)
+
+## Installation and Setup
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/swarnakar220/veridantai-fullstack-internship.git
+```
+
+### 2. Open Project Folder
+
+```bash
+cd veridantai-fullstack-internship
+```
+
+### 3. Create Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### 4. Activate Virtual Environment
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 5. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Configure Environment Variables
+
+Set a secure SECRET_KEY before running the application.
+
+PowerShell:
+
+```powershell
+$env:SECRET_KEY = "your-secret-key"
+```
+
+For local SQLite development, DATABASE_URL can be left unset.
+
+For PostgreSQL deployment, configure DATABASE_URL with your Neon connection string in the hosting platform's environment variables.
+
+Never commit real credentials or database connection strings to GitHub.
+
+### 7. Run Application
+
+```bash
+python app.py
+```
+
+### 8. Open in Browser
+
+`http://127.0.0.1:5000`
+
+## Automated Testing
+
+The project uses Pytest for automated testing.
+
+Run all tests:
+
+```bash
+pytest -v
+```
+
+**Latest Test Results: 17 Passed**
+
+![Pytest Results](screenshots/pytest-result.png)
+
+## Deployment
+
+- Application Hosting: Render
+- Cloud Database: Neon PostgreSQL
+- Source Code: GitHub
+
+**GitHub Repository:**  
+https://github.com/swarnakar220/veridantai-fullstack-internship
+
+**Live Application:**  
+https://veridantai-student-app.onrender.com
+
+## Project Structure
+
+```text
+veridantai-fullstack-internship/
+│
+├── app.py
+├── database.py
+├── requirements.txt
+├── test_app.py
+│
+├── templates/
+│   ├── base.html
+│   ├── students.html
+│   └── students_live.html
+│
+├── static/
+│   ├── style.css
+│   └── students_live.js
+│
+├── screenshots/
+│
+└── README.md
+```
+
+## Learning Outcomes
+
+- Flask application development
+- Database integration and CRUD operations
+- User authentication and authorization
+- Secure REST API development
+- Request validation and error handling
+- SQLite and PostgreSQL integration
+- JavaScript Fetch API
+- Dynamic frontend development
+- Automated testing with Pytest
+- Git, GitHub and Render deployment
+
+---
+
+**Developed by Tipu Swarnkar**  
+VeridantAI Full Stack Development Internship  
+December 2026 – March 2027
