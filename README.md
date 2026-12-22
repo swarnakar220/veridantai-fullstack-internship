@@ -111,3 +111,43 @@ pytest -v
   "college": "SAREC",
   "branch": "Information Technology"
 }
+
+### GET /api/students - Response Format
+
+The API returns students with search and pagination in the following format:
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Amit Kumar",
+      "email": "amit@example.com",
+      "college": "SAREC",
+      "branch": "Information Technology"
+    }
+  ],
+  "page": 1,
+  "total": 1,
+  "pages": 1
+}
+```
+
+**Response Fields:**
+
+| Field | Description |
+|---|---|
+| items | List of students on the current page |
+| page | Current page number |
+| total | Total matching students |
+| pages | Total number of pages |
+
+**Query Parameters:**
+
+- `search` - Search students by name or email.
+- `page` - Select the page number.
+- `per_page` - Number of students per page (default: 10, maximum: 50).
+
+**Example:**
+
+`GET /api/students?search=Amit&page=1&per_page=10`
