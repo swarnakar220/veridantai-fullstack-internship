@@ -428,3 +428,9 @@ December 2026 – March 2027
 - `screenshots/dashboard-day6.png`
 - `screenshots/day6-database-diagram.png`
 - `screenshots/pytest-result-day6.png`
+### Day 6 Deliverables
+- Database migration for courses and enrolments.
+- Course and student enrolment APIs.
+- Login-protected dashboard with live statistics.
+- 24 automated tests passing.
+- Database diagram, dashboard and test screenshots.
