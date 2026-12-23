@@ -396,3 +396,35 @@ veridantai-fullstack-internship/
 **Developed by Tipu Swarnkar**  
 VeridantAI Full Stack Development Internship  
 December 2026 – March 2027
+## Day 6 – Courses, Enrolments & Dashboard
+
+### Database Updates
+- Added Courses and Enrolments tables using SQLAlchemy.
+- Added foreign key relationships between Students, Courses and Enrolments.
+- Implemented a unique constraint to prevent duplicate student-course enrolments.
+- Configured Flask-Migrate for database migrations.
+
+### Course & Enrolment APIs
+- Get all courses.
+- Add and delete courses.
+- Enrol students in courses.
+- Remove student enrolments.
+- Get courses enrolled by a student.
+
+### Dashboard
+- Added a protected Dashboard page.
+- Displays total number of students.
+- Displays total number of courses.
+- Shows enrolments per course.
+- Loads dashboard statistics dynamically using JavaScript Fetch API.
+
+### Testing
+- Added 6 new tests for course and enrolment APIs.
+- Tested duplicate enrolment prevention.
+- Tested login protection for course APIs.
+- All 24 tests passed successfully.
+
+### Screenshots
+- `screenshots/dashboard-day6.png`
+- `screenshots/day6-database-diagram.png`
+- `screenshots/pytest-result-day6.png`

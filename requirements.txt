@@ -4,3 +4,5 @@ Werkzeug
 gunicorn
 pytest
 psycopg[binary]
+Flask-SQLAlchemy
+Flask-Migrate

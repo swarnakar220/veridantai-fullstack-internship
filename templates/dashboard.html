@@ -1,0 +1,39 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Dashboard</h2>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card p-3">
+                <h5>Total Students</h5>
+                <h2 id="total-students">0</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3">
+                <h5>Total Courses</h5>
+                <h2 id="total-courses">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mt-4">Enrolments Per Course</h4>
+    <table class="table table-bordered mt-3">
+        <thead>
+            <tr>
+                <th>Course</th>
+                <th>Total Enrolments</th>
+            </tr>
+        </thead>
+        <tbody id="course-enrolments">
+            <tr><td colspan="2">Loading...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}

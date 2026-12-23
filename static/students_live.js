@@ -1,7 +1,7 @@
 const searchInput = document.getElementById("searchInput");
 const tableBody = document.getElementById("studentsTableBody");
 const isAuthenticated =
-    document.querySelector(".container").dataset.authenticated === "true";
+    document.getElementById("liveStudentsContainer").dataset.authenticated === "true";
 const loading = document.getElementById("loading");
 const errorMessage = document.getElementById("errorMessage");
 const emptyMessage = document.getElementById("emptyMessage");

@@ -14,6 +14,8 @@ import psycopg
 import re
 import os
 import math
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 
 app = Flask(__name__)
 if os.environ.get("TESTING") == "1":
@@ -25,6 +27,28 @@ else:
 
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY environment variable is not set")
+    from extensions import db
+
+database_url = os.environ.get("DATABASE_URL")
+
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace(
+            "postgres://", "postgresql+psycopg://", 1
+        )
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+else:
+    database_url = "sqlite:///" + os.path.abspath("students.db")
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+migrate = Migrate(app, db)
+import models
 # Flask Login Configuration
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -411,6 +435,207 @@ def get_single_student_api(id):
         return jsonify({"error": "Student not found!"}), 404
 
     return jsonify(dict(student)), 200
+# GET ALL COURSES API
+@app.route("/api/courses", methods=["GET"])
+def get_courses_api():
+    courses = models.Course.query.order_by(models.Course.id.desc()).all()
+
+    return jsonify({
+        "items": [
+            {
+                "id": course.id,
+                "course_name": course.course_name,
+                "description": course.description
+            }
+            for course in courses
+        ],
+        "total": len(courses)
+    }), 200
+# ADD COURSE API
+@app.route("/api/courses", methods=["POST"])
+@login_required
+def add_course_api():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON data!"}), 400
+
+    course_name = data.get("course_name")
+    description = data.get("description", "")
+
+    if not isinstance(course_name, str) or not course_name.strip():
+        return jsonify({"error": "Course name is required!"}), 400
+
+    if not isinstance(description, str):
+        return jsonify({"error": "Description must be text!"}), 400
+
+    course = models.Course(
+        course_name=course_name.strip(),
+        description=description.strip()
+    )
+
+    try:
+        db.session.add(course)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Course already exists or could not be added!"}), 400
+
+    return jsonify({
+        "message": "Course added successfully!",
+        "id": course.id,
+        "course_name": course.course_name
+    }), 201
+# DELETE COURSE API
+@app.route("/api/courses/<int:course_id>", methods=["DELETE"])
+@login_required
+def delete_course_api(course_id):
+    course = db.session.get(models.Course, course_id)
+
+    if not course:
+        return jsonify({"error": "Course not found!"}), 404
+
+    try:
+        db.session.delete(course)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Could not delete course!"}), 400
+
+    return jsonify({
+        "message": "Course deleted successfully!"
+    }), 200
+# ENROL STUDENT IN A COURSE
+@app.route("/api/students/<int:student_id>/courses", methods=["POST"])
+@login_required
+def enrol_student_api(student_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON data!"}), 400
+
+    course_id = data.get("course_id")
+
+    if isinstance(course_id, bool) or not isinstance(course_id, int):
+        return jsonify({"error": "Valid course_id is required!"}), 400
+
+    student = db.session.get(models.Student, student_id)
+    course = db.session.get(models.Course, course_id)
+
+    if not student:
+        return jsonify({"error": "Student not found!"}), 404
+
+    if not course:
+        return jsonify({"error": "Course not found!"}), 404
+
+    existing = models.Enrolment.query.filter_by(
+        student_id=student_id,
+        course_id=course_id
+    ).first()
+
+    if existing:
+        return jsonify({"error": "Student is already enrolled!"}), 409
+
+    enrolment = models.Enrolment(
+        student_id=student_id,
+        course_id=course_id
+    )
+
+    db.session.add(enrolment)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Student enrolled successfully!"
+    }), 201
+# REMOVE STUDENT FROM COURSE
+@app.route(
+    "/api/students/<int:student_id>/courses/<int:course_id>",
+    methods=["DELETE"]
+)
+@login_required
+def remove_student_course_api(student_id, course_id):
+
+    enrolment = models.Enrolment.query.filter_by(
+        student_id=student_id,
+        course_id=course_id
+    ).first()
+
+    if not enrolment:
+        return jsonify({"error": "Enrolment not found!"}), 404
+
+    db.session.delete(enrolment)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Student removed from course successfully!"
+    }), 200
+# GET COURSES OF A STUDENT
+@app.route("/api/students/<int:student_id>/courses", methods=["GET"])
+@login_required
+def get_student_courses_api(student_id):
+
+    student = db.session.get(models.Student, student_id)
+
+    if not student:
+        return jsonify({"error": "Student not found!"}), 404
+
+    enrolments = models.Enrolment.query.filter_by(
+        student_id=student_id
+    ).all()
+
+    courses = [
+        {
+            "id": enrolment.course.id,
+            "course_name": enrolment.course.course_name,
+            "description": enrolment.course.description
+        }
+        for enrolment in enrolments
+    ]
+
+    return jsonify({
+        "student_id": student_id,
+        "courses": courses,
+        "total": len(courses)
+    }), 200
+
+# DASHBOARD PAGE
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    return render_template("dashboard.html")
+
+
+# DASHBOARD STATS API
+@app.route("/api/dashboard/stats", methods=["GET"])
+@login_required
+def dashboard_stats_api():
+    total_students = models.Student.query.count()
+    total_courses = models.Course.query.count()
+
+    enrolments = (
+        db.session.query(
+            models.Course.course_name,
+            db.func.count(models.Enrolment.id).label("total_enrolments")
+        )
+        .outerjoin(
+            models.Enrolment,
+            models.Course.id == models.Enrolment.course_id
+        )
+        .group_by(models.Course.id, models.Course.course_name)
+        .all()
+    )
+
+    return jsonify({
+        "total_students": total_students,
+        "total_courses": total_courses,
+        "enrolments_per_course": [
+            {
+                "course_name": item.course_name,
+                "total_enrolments": item.total_enrolments
+            }
+            for item in enrolments
+        ]
+    }), 200
 
 
 # POST STUDENT API - LOGIN REQUIRED

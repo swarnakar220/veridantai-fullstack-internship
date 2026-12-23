@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<div class="container" data-authenticated="{{ current_user.is_authenticated | tojson }}">
+<div id="liveStudentsContainer" class="container" data-authenticated="{{ current_user.is_authenticated | tojson }}">
     <h2>Live Students Dashboard</h2>
 
     <input
