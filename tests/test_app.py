@@ -41,12 +41,17 @@ def register_and_login(client):
         "email": "test@example.com",
         "password": "password123"
     })
-
+    conn = database.get_db_connection()
+    conn.execute(
+        "UPDATE users SET role = ? WHERE email = ?",
+        ("admin", "test@example.com")
+    )
+    conn.commit()
+    conn.close()
     client.post("/login", data={
         "email": "test@example.com",
         "password": "password123"
     })
-
 
 def test_home_page(client):
     response = client.get("/")
@@ -358,3 +363,136 @@ def test_course_apis_require_login(client):
 
     assert response1.status_code == 302
     assert response2.status_code == 302
+# DAY 7: VIEWER PERMISSION TESTS
+def register_viewer_and_login(client):
+    client.post("/register", data={
+        "name": "Viewer User",
+        "email": "viewer@example.com",
+        "password": "password123"
+    })
+    client.post("/login", data={
+        "email": "viewer@example.com",
+        "password": "password123"
+    })
+def test_viewer_cannot_add_student(client):
+    register_viewer_and_login(client)
+    response = client.post("/api/students", json={
+        "name": "Viewer Student",
+        "email": "viewer_student@example.com",
+        "college": "Test College",
+        "branch": "IT"
+    })
+    assert response.status_code == 403
+    assert response.json["error"] == "Admin access required"
+def test_viewer_cannot_update_student(client):
+    register_viewer_and_login(client)
+    response = client.put("/api/students/1", json={
+        "name": "Updated Student",
+        "email": "updated@example.com",
+        "college": "Test College",
+        "branch": "IT"
+    })
+    assert response.status_code == 403
+def test_viewer_cannot_delete_student(client):
+    register_viewer_and_login(client)
+    response = client.delete("/api/students/1")
+    assert response.status_code == 403
+def test_viewer_cannot_add_course(client):
+    register_viewer_and_login(client)
+    response = client.post("/api/courses", json={
+        "course_name": "Viewer Course",
+        "description": "Test"
+    })
+    assert response.status_code == 403
+def test_course_search_api(client):
+    register_and_login(client)
+    create_test_student_and_course()
+    response = client.get("/api/courses?search=Python")
+    assert response.status_code == 200
+    assert response.json["total"] >= 1
+    assert any(
+        "Python" in course["course_name"]
+        for course in response.json["items"]
+    )
+def test_admin_csv_export_and_formula_protection(client):
+    register_and_login(client)
+    with app_module.app.app_context():
+        student = app_module.models.Student(
+            name="=2+2",
+            email="formula_test@example.com",
+            college="Test College",
+            branch="IT"
+        )
+        db.session.add(student)
+        db.session.commit()
+    response = client.get("/api/students/export")
+    assert response.status_code == 200
+    assert "text/csv" in response.content_type
+    assert b"'=2+2" in response.data
+def test_viewer_cannot_export_csv(client):
+    register_viewer_and_login(client)
+    response = client.get("/api/students/export")
+    assert response.status_code == 403
+    assert response.json["error"] == "Admin access required"
+def test_student_branch_filter(client):
+    register_and_login(client)
+
+    with app_module.app.app_context():
+        db.session.add_all([
+            app_module.models.Student(
+                name="IT Filter Student",
+                email="it_filter@example.com",
+                college="Test College",
+                branch="IT"
+            ),
+            app_module.models.Student(
+                name="CSE Filter Student",
+                email="cse_filter@example.com",
+                college="Test College",
+                branch="CSE"
+            )
+        ])
+        db.session.commit()
+
+    response = client.get("/students?branch=IT")
+
+    assert response.status_code == 200
+    assert b"IT Filter Student" in response.data
+    assert b"CSE Filter Student" not in response.data
+
+
+def test_student_course_filter(client):
+    register_and_login(client)
+    with app_module.app.app_context():
+        student = app_module.models.Student(
+            name="Python Course Student",
+            email="python_filter@example.com",
+            college="Test College",
+            branch="IT"
+        )
+        course = app_module.models.Course(
+            course_name="Python Filter Course",
+            description="Test course"
+        )
+        db.session.add_all([student, course])
+        db.session.commit()
+        course_id = course.id
+        enrolment = app_module.models.Enrolment(
+            student_id=student.id,
+            course_id=course_id
+        )
+        db.session.add(enrolment)
+        db.session.commit()
+    response = client.get(f"/students?course={course_id}")
+    assert response.status_code == 200
+    assert b"Python Course Student" in response.data
+def test_admin_can_add_course(client):
+    register_and_login(client)
+
+    response = client.post("/api/courses", json={
+        "course_name": "Admin Test Course",
+        "description": "Created by admin"
+    })
+
+    assert response.status_code == 201
+    assert response.json["course_name"] == "Admin Test Course"
