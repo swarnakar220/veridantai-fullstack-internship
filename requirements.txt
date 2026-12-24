@@ -6,3 +6,4 @@ pytest
 psycopg[binary]
 Flask-SQLAlchemy
 Flask-Migrate
+python-dotenv
