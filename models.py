@@ -37,6 +37,12 @@ class User(db.Model):
     name = db.Column(db.Text, nullable=False)
     email = db.Column(db.Text, unique=True, nullable=False)
     password_hash = db.Column(db.Text, nullable=False)
+    role = db.Column(
+    db.String(20),
+    nullable=False,
+    default="viewer",
+    server_default="viewer"
+)
     created_at = db.Column(
         db.DateTime,
         server_default=db.func.current_timestamp()

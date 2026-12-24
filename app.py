@@ -13,9 +13,16 @@ import sqlite3
 import psycopg
 import re
 import os
+import csv
+import io
+from flask import Response
+from functools import wraps
 import math
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 if os.environ.get("TESTING") == "1":
@@ -58,12 +65,11 @@ login_manager.login_message = "Please login first to access this page."
 
 # User Model
 class User(UserMixin):
-    def __init__(self, id, name, email):
+    def __init__(self, id, name, email, role="viewer"):
         self.id = id
         self.name = name
         self.email = email
-
-
+        self.role = role
 @login_manager.user_loader
 def load_user(user_id):
     conn = get_db_connection()
@@ -73,7 +79,7 @@ def load_user(user_id):
     conn.close()
 
     if user:
-        return User(user["id"], user["name"], user["email"])
+        return User(user["id"], user["name"], user["email"], user["role"])
     return None
 
 
@@ -83,6 +89,14 @@ def valid_email(email):
     ))
 
 
+# ADMIN PERMISSION CHECK
+def admin_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if current_user.role != "admin":
+            return jsonify({"error": "Admin access required"}), 403
+        return view(*args, **kwargs)
+    return wrapped_view
 # HOME PAGE
 @app.route("/")
 def home():
@@ -165,7 +179,19 @@ def login():
         conn.close()
 
         if user and check_password_hash(user["password_hash"], password):
-            login_user(User(user["id"], user["name"], user["email"]))
+            admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+            if admin_email and email.lower() == admin_email:
+                admin_conn = get_db_connection()
+                admin_conn.execute(
+                    "UPDATE users SET role = ? WHERE id = ?",
+                    ("admin", user["id"])
+                )
+                admin_conn.commit()
+                user = admin_conn.execute(
+                    "SELECT * FROM users WHERE id = ?", (user["id"],)
+                ).fetchone()
+                admin_conn.close()
+            login_user(User(user["id"], user["name"], user["email"], user["role"]))
             flash("Login successful!", "success")
             return redirect(url_for("students"))
 
@@ -186,6 +212,7 @@ def logout():
 # ADD STUDENT
 @app.route("/students/add", methods=["GET", "POST"])
 @login_required
+@admin_required
 def add_student():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -239,50 +266,60 @@ def add_student():
 @app.route("/students")
 def students():
     search = request.args.get("search", "").strip()
-
+    branch = request.args.get("branch", "").strip()
+    course_id = request.args.get("course", "").strip()
     try:
         page = max(1, int(request.args.get("page", 1)))
     except ValueError:
         page = 1
-
     per_page = 10
     offset = (page - 1) * per_page
-
-    conn = get_db_connection()
-
+    conditions = []
+    params = []
     if search:
-        count = conn.execute(
-            """SELECT COUNT(*) AS count FROM students WHERE name LIKE ?""",
-            ('%' + search + '%',)
-        ).fetchone()["count"]
-
-        student_list = conn.execute(
-            """SELECT * FROM students WHERE name LIKE ?
-               ORDER BY id DESC LIMIT ? OFFSET ?""",
-            ('%' + search + '%', per_page, offset)
-        ).fetchall()
-    else:
-        count = conn.execute(
-           "SELECT COUNT(*) AS count FROM students"
-        ).fetchone()["count"]
-
-        student_list = conn.execute(
-            """SELECT * FROM students ORDER BY id DESC
-               LIMIT ? OFFSET ?""",
-            (per_page, offset)
-        ).fetchall()
-
+        conditions.append("s.name LIKE ?")
+        params.append("%" + search + "%")
+    if branch:
+        conditions.append("s.branch = ?")
+        params.append(branch)
+    if course_id:
+        conditions.append("e.course_id = ?")
+        params.append(course_id)
+    where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
+    conn = get_db_connection()
+    count = conn.execute(
+        """SELECT COUNT(DISTINCT s.id) AS count
+           FROM students s
+           LEFT JOIN enrolments e ON s.id = e.student_id"""
+        + where_clause,
+        tuple(params)
+    ).fetchone()["count"]
+    student_list = conn.execute(
+        """SELECT DISTINCT s.*
+           FROM students s
+           LEFT JOIN enrolments e ON s.id = e.student_id"""
+        + where_clause +
+        """ ORDER BY s.id DESC LIMIT ? OFFSET ?""",
+        tuple(params + [per_page, offset])
+    ).fetchall()
+    branches = conn.execute(
+        "SELECT DISTINCT branch FROM students ORDER BY branch"
+    ).fetchall()
+    courses = conn.execute(
+        "SELECT id, course_name FROM courses ORDER BY course_name"
+    ).fetchall()
     conn.close()
-
     total_pages = max(1, math.ceil(count / per_page))
-
     if page > total_pages:
         abort(404)
-
     return render_template(
         "students.html",
         students=student_list,
         search=search,
+        branch=branch,
+        course_id=course_id,
+        branches=branches,
+        courses=courses,
         page=page,
         total_pages=total_pages
     )
@@ -296,6 +333,7 @@ def live_students():
 # EDIT STUDENT
 @app.route("/students/edit/<int:id>", methods=["GET", "POST"])
 @login_required
+@admin_required
 def edit_student(id):
     conn = get_db_connection()
 
@@ -344,6 +382,7 @@ def edit_student(id):
 # DELETE STUDENT
 @app.route("/students/delete/<int:id>", methods=["POST"])
 @login_required
+@admin_required
 def delete_student(id):
     conn = get_db_connection()
     conn.execute("DELETE FROM students WHERE id = ?", (id,))
@@ -435,11 +474,64 @@ def get_single_student_api(id):
         return jsonify({"error": "Student not found!"}), 404
 
     return jsonify(dict(student)), 200
+
+# ADMIN CSV EXPORT
+@app.route("/api/students/export", methods=["GET"])
+@login_required
+@admin_required
+def export_students_csv():
+    students = models.Student.query.order_by(
+        models.Student.id.desc()
+    ).all()
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "ID", "Name", "Email", "College", "Branch", "Courses"
+    ])
+    def safe_cell(value):
+        value = str(value or "")
+        if value.startswith(("=", "+", "-", "@")):
+            return "'" + value
+        return value
+    for student in students:
+        course_names = ", ".join(
+            enrolment.course.course_name
+            for enrolment in student.enrolments
+            if enrolment.course
+        )
+        writer.writerow([
+            safe_cell(student.id),
+            safe_cell(student.name),
+            safe_cell(student.email),
+            safe_cell(student.college),
+            safe_cell(student.branch),
+            safe_cell(course_names)
+        ])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=students.csv"
+        }
+    )
 # GET ALL COURSES API
 @app.route("/api/courses", methods=["GET"])
 def get_courses_api():
-    courses = models.Course.query.order_by(models.Course.id.desc()).all()
-
+    search = request.args.get("search", "").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+    per_page = 10
+    query = models.Course.query
+    if search:
+        query = query.filter(
+            models.Course.course_name.ilike(f"%{search}%")
+        )
+    total = query.count()
+    courses = query.order_by(
+        models.Course.id.desc()
+    ).offset((page - 1) * per_page).limit(per_page).all()
     return jsonify({
         "items": [
             {
@@ -449,11 +541,14 @@ def get_courses_api():
             }
             for course in courses
         ],
-        "total": len(courses)
+        "total": total,
+        "page": page,
+        "total_pages": max(1, math.ceil(total / per_page))
     }), 200
 # ADD COURSE API
 @app.route("/api/courses", methods=["POST"])
 @login_required
+@admin_required
 def add_course_api():
     data = request.get_json(silent=True)
 
@@ -489,6 +584,7 @@ def add_course_api():
 # DELETE COURSE API
 @app.route("/api/courses/<int:course_id>", methods=["DELETE"])
 @login_required
+@admin_required
 def delete_course_api(course_id):
     course = db.session.get(models.Course, course_id)
 
@@ -647,6 +743,9 @@ def create_student_api():
             "error": "Authentication required. Please login first."
         }), 401
 
+    if current_user.role != "admin":
+        return jsonify({"error": "Admin access required"}), 403
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -705,6 +804,9 @@ def update_student_api(id):
         return jsonify({
             "error": "Authentication required. Please login first."
         }), 401
+
+    if current_user.role != "admin":
+        return jsonify({"error": "Admin access required"}), 403
 
     data = request.get_json(silent=True)
 
@@ -768,6 +870,9 @@ def delete_student_api(id):
             "error": "Authentication required. Please login first."
         }), 401
 
+    if current_user.role != "admin":
+        return jsonify({"error": "Admin access required"}), 403
+
     conn = get_db_connection()
 
     try:
@@ -829,4 +934,3 @@ create_table()
 
 if __name__ == "__main__":
     app.run(debug=True)
-
