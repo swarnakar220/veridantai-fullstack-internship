@@ -1,21 +1,43 @@
-{% extends "base.html" %}
-
+﻿{% extends "base.html" %}
 {% block title %}Live Students{% endblock %}
-
 {% block content %}
-
-<div id="liveStudentsContainer" class="container" data-authenticated="{{ current_user.is_authenticated | tojson }}">
+<div id="liveStudentsContainer"
+     class="container"
+     data-admin="{{ (current_user.is_authenticated and current_user.role == 'admin') | tojson }}">
     <h2>Live Students Dashboard</h2>
-
-    <input
-        type="text"
-        id="searchInput"
-        placeholder="Search students by name..."
-    >
-
+    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+    <section class="student-form-section">
+        <h3 id="formTitle">Add New Student</h3>
+        <form id="studentForm">
+            <input type="hidden" id="studentId">
+            <div>
+                <label for="studentName">Full Name</label>
+                <input type="text" id="studentName" required>
+            </div>
+            <div>
+                <label for="studentEmail">Email Address</label>
+                <input type="email" id="studentEmail" required>
+            </div>
+            <div>
+                <label for="studentCollege">College</label>
+                <input type="text" id="studentCollege" required>
+            </div>
+            <div>
+                <label for="studentBranch">Branch</label>
+                <input type="text" id="studentBranch" required>
+            </div>
+            <button type="submit" id="saveStudentBtn">Add Student</button>
+            <button type="button" id="cancelEditBtn" hidden>Cancel Edit</button>
+        </form>
+        <div id="formMessage" role="status" aria-live="polite"></div>
+    </section>
+    {% endif %}
+    <hr>
+    <h3>Students List</h3>
+    <input type="text" id="searchInput"
+           placeholder="Search students by name...">
     <div id="loading">Loading students...</div>
     <div id="errorMessage"></div>
-
     <div class="table-container">
         <table>
             <thead>
@@ -29,13 +51,10 @@
                     <th>Actions</th>
                 </tr>
             </thead>
-
             <tbody id="studentsTableBody"></tbody>
         </table>
     </div>
-
     <div id="emptyMessage" hidden>No students found.</div>
-
     <div class="pagination">
         <button id="prevBtn" disabled>Previous</button>
         <span id="pageInfo">Page 1</span>
@@ -43,5 +62,4 @@
     </div>
 </div>
 <script src="{{ url_for('static', filename='students_live.js') }}"></script>
-
 {% endblock %}
