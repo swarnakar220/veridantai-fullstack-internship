@@ -23,6 +23,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
+from extensions import db
 
 load_dotenv()
 
@@ -38,7 +39,6 @@ else:
 
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY environment variable is not set")
-    from extensions import db
 
 database_url = os.environ.get("DATABASE_URL")
 
