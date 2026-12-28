@@ -268,11 +268,14 @@ def add_student():
         try:
             cursor = conn.execute(
                 """INSERT INTO students (name, email, college, branch)
-                   VALUES (?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?) RETURNING id""",
                 (name, email, college, branch)
             )
             conn.commit()
-            log_audit("CREATE", "Student", cursor.lastrowid)
+            new_student = cursor.fetchone()
+            conn.commit()
+            student_id = new_student["id"] if isinstance(new_student, sqlite3.Row) else new_student[0]
+            log_audit("CREATE", "Student", student_id)
             flash("Student registered successfully!", "success")
             return redirect(url_for("students"))
 
