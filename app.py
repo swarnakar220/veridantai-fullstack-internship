@@ -274,7 +274,7 @@ def add_student():
             conn.commit()
             new_student = cursor.fetchone()
             conn.commit()
-            student_id = new_student["id"] if isinstance(new_student, sqlite3.Row) else new_student[0]
+            student_id = new_student["id"]
             log_audit("CREATE", "Student", student_id)
             flash("Student registered successfully!", "success")
             return redirect(url_for("students"))
