@@ -18,13 +18,17 @@ import io
 from flask import Response
 from functools import wraps
 import math
+from datetime import datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from dotenv import load_dotenv
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
 app = Flask(__name__)
+app.config["WTF_CSRF_ENABLED"] = os.environ.get("TESTING") != "1"
+csrf = CSRFProtect(app)
 if os.environ.get("TESTING") == "1":
     app.config["SECRET_KEY"] = os.environ.get(
         "SECRET_KEY", "test_secret_key"
@@ -127,6 +131,14 @@ def register():
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
+        now = datetime.utcnow()
+        attempts = models.LoginAttempt.query.filter(
+            models.LoginAttempt.email == email,
+            models.LoginAttempt.attempted_at >= now - timedelta(minutes=15)
+        ).order_by(models.LoginAttempt.attempted_at.desc()).limit(5).all()
+        if len(attempts) >= 5:
+            flash("Too many failed attempts. Try again after 15 minutes.", "error")
+            return render_template("login.html")
 
         if not name or not email or not password:
             flash("All fields are required!", "error")
@@ -171,6 +183,14 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
+        now = datetime.utcnow()
+        attempts = models.LoginAttempt.query.filter(
+            models.LoginAttempt.email == email,
+            models.LoginAttempt.attempted_at >= now - timedelta(minutes=15)
+        ).order_by(models.LoginAttempt.attempted_at.desc()).limit(5).all()
+        if len(attempts) >= 5:
+            flash("Too many failed attempts. Try again after 15 minutes.", "error")
+            return render_template("login.html")
 
         conn = get_db_connection()
         user = conn.execute(
@@ -191,10 +211,15 @@ def login():
                     "SELECT * FROM users WHERE id = ?", (user["id"],)
                 ).fetchone()
                 admin_conn.close()
+            models.LoginAttempt.query.filter_by(email=email).delete()
+            db.session.commit()
             login_user(User(user["id"], user["name"], user["email"], user["role"]))
             flash("Login successful!", "success")
             return redirect(url_for("students"))
 
+        failed_attempt = models.LoginAttempt(email=email)
+        db.session.add(failed_attempt)
+        db.session.commit()
         flash("Invalid email or password!", "error")
 
     return render_template("login.html")
@@ -241,12 +266,13 @@ def add_student():
 
         conn = get_db_connection()
         try:
-            conn.execute(
+            cursor = conn.execute(
                 """INSERT INTO students (name, email, college, branch)
                    VALUES (?, ?, ?, ?)""",
                 (name, email, college, branch)
             )
             conn.commit()
+            log_audit("CREATE", "Student", cursor.lastrowid)
             flash("Student registered successfully!", "success")
             return redirect(url_for("students"))
 
@@ -364,6 +390,7 @@ def edit_student(id):
                     (name, email, college, branch, id)
                 )
                 conn.commit()
+                log_audit("UPDATE", "Student", id)
                 conn.close()
                 flash("Student updated successfully!", "success")
                 return redirect(url_for("students"))
@@ -387,6 +414,7 @@ def delete_student(id):
     conn = get_db_connection()
     conn.execute("DELETE FROM students WHERE id = ?", (id,))
     conn.commit()
+    log_audit("DELETE", "Student", id)
     conn.close()
 
     flash("Student deleted successfully!", "success")
@@ -507,6 +535,7 @@ def export_students_csv():
             safe_cell(student.branch),
             safe_cell(course_names)
         ])
+    log_audit("EXPORT", "Student CSV", None)
     return Response(
         output.getvalue(),
         mimetype="text/csv",
@@ -572,6 +601,7 @@ def add_course_api():
     try:
         db.session.add(course)
         db.session.commit()
+        log_audit("CREATE", "Course", course.id)
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Course already exists or could not be added!"}), 400
@@ -592,8 +622,10 @@ def delete_course_api(course_id):
         return jsonify({"error": "Course not found!"}), 404
 
     try:
+        course_id = course.id
         db.session.delete(course)
         db.session.commit()
+        log_audit("DELETE", "Course", course_id)
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Could not delete course!"}), 400
@@ -640,6 +672,7 @@ def enrol_student_api(student_id):
 
     db.session.add(enrolment)
     db.session.commit()
+    log_audit("CREATE", "Enrolment", enrolment.id)
 
     return jsonify({
         "message": "Student enrolled successfully!"
@@ -661,8 +694,10 @@ def remove_student_course_api(student_id, course_id):
     if not enrolment:
         return jsonify({"error": "Enrolment not found!"}), 404
 
+    enrolment_id = enrolment.id
     db.session.delete(enrolment)
     db.session.commit()
+    log_audit("DELETE", "Enrolment", enrolment_id)
 
     return jsonify({
         "message": "Student removed from course successfully!"
@@ -781,6 +816,7 @@ def create_student_api():
 
         student_id = cursor.fetchone()["id"]
         conn.commit()
+        log_audit("CREATE", "Student", student_id)
 
         student = conn.execute(
             "SELECT * FROM students WHERE id = ?",
@@ -849,6 +885,7 @@ def update_student_api(id):
         )
 
         conn.commit()
+        log_audit("UPDATE", "Student", id)
 
         updated_student = conn.execute(
             "SELECT * FROM students WHERE id = ?", (id,)
@@ -892,6 +929,7 @@ def delete_student_api(id):
         )
 
         conn.commit()
+        log_audit("DELETE", "Student", id)
 
         return "", 204
 
@@ -936,3 +974,51 @@ create_table()
 
 if __name__ == "__main__":
     app.run(debug=True)
+def log_audit(action, record_type, record_id=None):
+    if not current_user.is_authenticated:
+        return
+    try:
+        audit_entry = models.AuditLog(
+            user_id=current_user.id,
+            action=action,
+            record_type=record_type,
+            record_id=record_id
+        )
+        db.session.add(audit_entry)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Audit log creation failed")
+# ADMIN AUDIT LOG API
+@app.route("/api/audit-logs", methods=["GET"])
+@login_required
+@admin_required
+def get_audit_logs():
+    page = max(1, request.args.get("page", 1, type=int))
+    pagination = models.AuditLog.query.order_by(
+        models.AuditLog.created_at.desc()
+    ).paginate(page=page, per_page=10, error_out=False)
+    return jsonify({
+        "items": [
+            {
+                "id": log.id,
+                "user_id": log.user_id,
+                "action": log.action,
+                "record_type": log.record_type,
+                "record_id": log.record_id,
+                "created_at": log.created_at.isoformat()
+            }
+            for log in pagination.items
+        ],
+        "page": page,
+        "total": pagination.total,
+        "total_pages": pagination.pages
+    }), 200
+
+
+
+
+
+
+
+

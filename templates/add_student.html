@@ -10,6 +10,7 @@
     <p>Enter student details below.</p>
 
     <form method="POST" action="{{ url_for('add_student') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
             <label>Full Name</label>
@@ -49,3 +50,5 @@
 </div>
 
 {% endblock %}
+
+

@@ -25,6 +25,7 @@
                 <span>Welcome, {{ current_user.name }}</span>
 
                 <form method="POST" action="{{ url_for('logout') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit">Logout</button>
                 </form>
             {% else %}
@@ -50,4 +51,6 @@
 
 </body>
 </html>
+
+
 

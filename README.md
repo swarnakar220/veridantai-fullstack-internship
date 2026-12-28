@@ -1,5 +1,7 @@
 # Student Registration System
 
+[![Flask Tests](https://github.com/swarnakar220/veridantai-fullstack-internship/actions/workflows/tests.yml/badge.svg)](https://github.com/swarnakar220/veridantai-fullstack-internship/actions/workflows/tests.yml)
+
 A full-stack Student Registration System developed using Flask, SQLite, PostgreSQL, HTML, CSS, and JavaScript during my **VeridantAI Full Stack Development Internship**.
 
 The project started with basic Flask routes and gradually evolved into a secure student management application with authentication, REST APIs, database integration, and a dynamic Live Students Dashboard.
@@ -464,4 +466,5 @@ December 2026 – March 2027
 - Viewer read-only access.
 - Search, filters, pagination and secure CSV export.
 - 36 automated tests passing.
+
 

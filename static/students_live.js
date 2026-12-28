@@ -1,4 +1,5 @@
-﻿const container = document.getElementById("liveStudentsContainer");
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+const container = document.getElementById("liveStudentsContainer");
 const isAdmin = container.dataset.admin === "true";
 const searchInput = document.getElementById("searchInput");
 const tableBody = document.getElementById("studentsTableBody");
@@ -126,7 +127,8 @@ if (studentForm) {
             const response = await fetch(url, {
                 method,
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
                 },
                 body: JSON.stringify(student)
             });
@@ -157,7 +159,8 @@ async function deleteStudent(studentId) {
     if (!confirm("Are you sure you want to delete this student?")) return;
     try {
         const response = await fetch(`/api/students/${studentId}`, {
-            method: "DELETE"
+            method: "DELETE",
+            headers: { "X-CSRFToken": csrfToken }
         });
         const data = await response.json();
         if (!response.ok) {
@@ -192,3 +195,4 @@ nextBtn.addEventListener("click", () => {
     }
 });
 loadStudents();
+

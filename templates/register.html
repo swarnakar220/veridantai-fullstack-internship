@@ -10,6 +10,7 @@
     <p>Register to access the Student Registration System.</p>
 
     <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
             <label>Full Name</label>
@@ -39,3 +40,5 @@
 </div>
 
 {% endblock %}
+
+

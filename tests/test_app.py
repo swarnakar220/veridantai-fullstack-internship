@@ -18,6 +18,7 @@ def client(tmp_path, monkeypatch):
 
     app_module.app.config.update(
         TESTING=True,
+        WTF_CSRF_ENABLED=False,
         SECRET_KEY="test-secret-key",
         SQLALCHEMY_DATABASE_URI=f"sqlite:///{test_db}"
     )
@@ -514,4 +515,5 @@ def test_viewer_cannot_remove_student_from_course(client):
     )
     assert response.status_code == 403
     assert response.json["error"] == "Admin access required"
+
 

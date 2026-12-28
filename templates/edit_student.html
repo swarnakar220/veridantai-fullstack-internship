@@ -8,6 +8,7 @@
     <h2>Edit Student Details</h2>
 
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
             <label>Full Name</label>
@@ -41,3 +42,4 @@
 </div>
 
 {% endblock %}
+

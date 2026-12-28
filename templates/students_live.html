@@ -1,6 +1,7 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Live Students{% endblock %}
 {% block content %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <div id="liveStudentsContainer"
      class="container"
      data-admin="{{ (current_user.is_authenticated and current_user.role == 'admin') | tojson }}">
@@ -63,3 +64,4 @@
 </div>
 <script src="{{ url_for('static', filename='students_live.js') }}"></script>
 {% endblock %}
+
