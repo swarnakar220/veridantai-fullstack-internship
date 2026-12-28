@@ -496,3 +496,22 @@ def test_admin_can_add_course(client):
 
     assert response.status_code == 201
     assert response.json["course_name"] == "Admin Test Course"
+
+def test_viewer_cannot_enrol_student_in_course(client):
+    register_viewer_and_login(client)
+    student_id, course_id = create_test_student_and_course()
+    response = client.post(
+        f"/api/students/{student_id}/courses",
+        json={"course_id": course_id}
+    )
+    assert response.status_code == 403
+    assert response.json["error"] == "Admin access required"
+def test_viewer_cannot_remove_student_from_course(client):
+    register_viewer_and_login(client)
+    student_id, course_id = create_test_student_and_course()
+    response = client.delete(
+        f"/api/students/{student_id}/courses/{course_id}"
+    )
+    assert response.status_code == 403
+    assert response.json["error"] == "Admin access required"
+

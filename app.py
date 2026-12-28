@@ -604,6 +604,7 @@ def delete_course_api(course_id):
 # ENROL STUDENT IN A COURSE
 @app.route("/api/students/<int:student_id>/courses", methods=["POST"])
 @login_required
+@admin_required
 def enrol_student_api(student_id):
     data = request.get_json(silent=True)
 
@@ -649,6 +650,7 @@ def enrol_student_api(student_id):
     methods=["DELETE"]
 )
 @login_required
+@admin_required
 def remove_student_course_api(student_id, course_id):
 
     enrolment = models.Enrolment.query.filter_by(

@@ -434,3 +434,34 @@ December 2026 â€“ March 2027
 - Login-protected dashboard with live statistics.
 - 24 automated tests passing.
 - Database diagram, dashboard and test screenshots.
+
+## Day 7 – Role-Based Access, Filters & CSV Export
+### Authentication & Authorization
+- Implemented Admin and Viewer roles.
+- New users are assigned the Viewer role by default.
+- Admin-only access for adding, editing and deleting students and courses.
+- Protected student enrolment and removal APIs with admin authorization.
+- Viewers have read-only access.
+- Hidden the Add Student navigation link for viewers.
+### Student & Course Features
+- Added student search and filters.
+- Implemented pagination.
+- Added course search functionality.
+- Added CSV export for student records.
+- Protected CSV export against spreadsheet formula injection.
+### Testing
+- Added tests for role-based access control.
+- Tested viewer restrictions on student, course and enrolment operations.
+- Verified API authorization and error responses.
+- All 36 tests passed successfully.
+### Screenshots
+- `screenshots/admin-role.png`
+- `screenshots/viewer-role.png`
+- `screenshots/pytest-result-day7.png`
+### Day 7 Deliverables
+- Role-based authentication and authorization.
+- Admin-only student, course and enrolment operations.
+- Viewer read-only access.
+- Search, filters, pagination and secure CSV export.
+- 36 automated tests passing.
+

@@ -17,7 +17,9 @@
             <a href="{{ url_for('students') }}">Students</a>
 
             {% if current_user.is_authenticated %}
+                {% if current_user.role == 'admin' %}
                 <a href="{{ url_for('add_student') }}">Add Student</a>
+                {% endif %}
                 <a href="{{ url_for('dashboard') }}">Dashboard</a>
 
                 <span>Welcome, {{ current_user.name }}</span>
@@ -48,3 +50,4 @@
 
 </body>
 </html>
+
