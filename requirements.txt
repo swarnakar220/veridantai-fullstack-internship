@@ -7,3 +7,4 @@ psycopg[binary]
 Flask-SQLAlchemy
 Flask-Migrate
 python-dotenv
+Flask-WTF
