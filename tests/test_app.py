@@ -517,3 +517,97 @@ def test_viewer_cannot_remove_student_from_course(client):
     assert response.json["error"] == "Admin access required"
 
 
+def test_audit_log_record_and_admin_api(client):
+    register_and_login(client)
+    with app_module.app.app_context():
+        entry = app_module.models.AuditLog(
+            user_id=1,
+            action="CREATE",
+            record_type="Student",
+            record_id=101
+        )
+        db.session.add(entry)
+        db.session.commit()
+    response = client.get("/api/audit-logs")
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["items"][0]["action"] == "CREATE"
+def test_viewer_cannot_access_audit_logs(client):
+    register_and_login(client)
+    client.post("/logout")
+    conn = database.get_db_connection()
+    conn.execute(
+        "UPDATE users SET role = ? WHERE email = ?",
+        ("viewer", "test@example.com")
+    )
+    conn.commit()
+    conn.close()
+    client.post("/login", data={
+        "email": "test@example.com",
+        "password": "password123"
+    })
+    response = client.get("/api/audit-logs")
+    assert response.status_code == 403
+def test_login_blocked_after_five_wrong_attempts(client):
+    client.post("/register", data={
+        "name": "Test User",
+        "email": "lock@example.com",
+        "password": "password123"
+    })
+    for _ in range(5):
+        client.post("/login", data={
+            "email": "lock@example.com",
+            "password": "wrong-password"
+        })
+    response = client.post("/login", data={
+        "email": "lock@example.com",
+        "password": "password123"
+    })
+    assert b"Too many failed attempts" in response.data
+def test_successful_login_clears_failed_attempts(client):
+    client.post("/register", data={
+        "name": "Test User",
+        "email": "clear@example.com",
+        "password": "password123"
+    })
+    for _ in range(2):
+        client.post("/login", data={
+            "email": "clear@example.com",
+            "password": "wrong-password"
+        })
+    response = client.post("/login", data={
+        "email": "clear@example.com",
+        "password": "password123"
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        count = app_module.models.LoginAttempt.query.filter_by(
+            email="clear@example.com"
+        ).count()
+        assert count == 0
+def test_csrf_rejects_post_without_token(client):
+    app_module.app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        response = client.post("/login", data={
+            "email": "test@example.com",
+            "password": "password123"
+        })
+        assert response.status_code == 400
+    finally:
+        app_module.app.config["WTF_CSRF_ENABLED"] = False
+def test_audit_logs_are_paginated(client):
+    register_and_login(client)
+    with app_module.app.app_context():
+        for number in range(12):
+            db.session.add(app_module.models.AuditLog(
+                user_id=1,
+                action="CREATE",
+                record_type="Student",
+                record_id=number + 1
+            ))
+        db.session.commit()
+    response = client.get("/api/audit-logs?page=1")
+    assert response.status_code == 200
+    assert len(response.json["items"]) == 10
+    assert response.json["total"] == 12
+    assert response.json["total_pages"] == 2
