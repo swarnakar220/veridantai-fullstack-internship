@@ -87,6 +87,7 @@ def test_protected_route(client):
 
 # GET STUDENTS API TEST
 def test_get_students_api(client):
+    register_and_login(client)
     response = client.get("/api/students")
 
     assert response.status_code == 200
@@ -310,6 +311,7 @@ def create_test_student_and_course():
 
 
 def test_get_courses_api(client):
+    register_and_login(client)
     response = client.get("/api/courses")
     assert response.status_code == 200
     assert response.json["total"] == 0
@@ -657,6 +659,8 @@ def test_adding_student_creates_audit_log(client):
         ).first()
         assert audit is not None
         assert audit.user_id is not None
+
+
 
 
 

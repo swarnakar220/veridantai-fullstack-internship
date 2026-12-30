@@ -424,6 +424,7 @@ def delete_student(id):
 
 # GET STUDENTS API - SEARCH + PAGINATION
 @app.route("/api/students", methods=["GET"])
+@login_required
 def get_students_api():
 
     search = request.args.get("search", "").strip()
@@ -546,6 +547,7 @@ def export_students_csv():
     )
 # GET ALL COURSES API
 @app.route("/api/courses", methods=["GET"])
+@login_required
 def get_courses_api():
     search = request.args.get("search", "").strip()
     try:
@@ -1027,6 +1029,8 @@ create_table()
 
 if __name__ == "__main__":
     app.run(debug=True)
+
+
 
 
 
