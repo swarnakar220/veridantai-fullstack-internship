@@ -468,3 +468,26 @@ December 2026 – March 2027
 - 36 automated tests passing.
 
 
+## Day 8 – Audit Logging & Security
+### Audit Logging
+- Implemented audit logging using the AuditLog database model.
+- Records user actions with action type, record type and record ID.
+- Added an admin-only API endpoint `/api/audit-logs`.
+- Audit logs include timestamps and user information.
+### Authentication & Security
+- Maintained login-attempt protection against repeated failed login attempts.
+- Removed login-attempt restrictions from user registration.
+- Improved application security and error handling.
+### Testing
+- Added automated tests for audit logging.
+- Verify that adding a student creates the corresponding audit log entry.
+- Verify audit log access restrictions.
+### Screenshots
+- `screenshots/blocked-login.png`
+- `screenshots/viewer-role.png`
+- `screenshots/pytest-result-day8.png`
+### Day 8 Deliverables
+- Audit logging implementation.
+- Admin-only audit logs API.
+- Authentication security improvements.
+- Automated audit logging tests.

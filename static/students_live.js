@@ -162,9 +162,14 @@ async function deleteStudent(studentId) {
             method: "DELETE",
             headers: { "X-CSRFToken": csrfToken }
         });
-        const data = await response.json();
+        let data = {};
+        if (response.status !== 204) {
+            data = await response.json();
+        }
         if (!response.ok) {
-            throw new Error(data.error || "Unable to delete student.");
+            throw new Error(
+                data.error || data.message || "Unable to delete student."
+            );
         }
         alert("Student deleted successfully!");
         await loadStudents();

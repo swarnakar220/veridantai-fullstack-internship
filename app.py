@@ -1,4 +1,4 @@
-
+﻿
 from flask import (
     Flask, jsonify, render_template, request,
     redirect, url_for, flash, abort
@@ -20,6 +20,7 @@ from functools import wraps
 import math
 from datetime import datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.exc import IntegrityError
 from flask_migrate import Migrate
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
@@ -65,6 +66,11 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
 login_manager.login_message = "Please login first to access this page."
+@login_manager.unauthorized_handler
+def unauthorized():
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Authentication required. Please login first."}), 401
+    return redirect(url_for("login", next=request.url))
 
 
 # User Model
@@ -131,14 +137,6 @@ def register():
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
-        now = datetime.utcnow()
-        attempts = models.LoginAttempt.query.filter(
-            models.LoginAttempt.email == email,
-            models.LoginAttempt.attempted_at >= now - timedelta(minutes=15)
-        ).order_by(models.LoginAttempt.attempted_at.desc()).limit(5).all()
-        if len(attempts) >= 5:
-            flash("Too many failed attempts. Try again after 15 minutes.", "error")
-            return render_template("login.html")
 
         if not name or not email or not password:
             flash("All fields are required!", "error")
@@ -605,9 +603,13 @@ def add_course_api():
         db.session.add(course)
         db.session.commit()
         log_audit("CREATE", "Course", course.id)
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Course already exists!"}), 409
     except Exception:
         db.session.rollback()
-        return jsonify({"error": "Course already exists or could not be added!"}), 400
+        app.logger.exception("Course creation failed")
+        return jsonify({"error": "Could not add course!"}), 500
 
     return jsonify({
         "message": "Course added successfully!",
@@ -928,7 +930,15 @@ def delete_student_api(id):
             }), 404
 
         conn.execute(
+
+            "DELETE FROM enrolments WHERE student_id = ?", (id,)
+
+        )
+
+        conn.execute(
+
             "DELETE FROM students WHERE id = ?", (id,)
+
         )
 
         conn.commit()
@@ -971,12 +981,6 @@ def internal_server_error(error):
         return jsonify({"error": "Internal server error!"}), 500
     return "Internal Server Error", 500
 
-
-# APPLICATION START
-create_table()
-
-if __name__ == "__main__":
-    app.run(debug=True)
 def log_audit(action, record_type, record_id=None):
     if not current_user.is_authenticated:
         return
@@ -1018,7 +1022,11 @@ def get_audit_logs():
         "total_pages": pagination.pages
     }), 200
 
+# APPLICATION START
+create_table()
 
+if __name__ == "__main__":
+    app.run(debug=True)
 
 
 

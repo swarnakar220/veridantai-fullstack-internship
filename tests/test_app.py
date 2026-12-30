@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+﻿from sqlalchemy import create_engine
 import sys
 from pathlib import Path
 
@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 import database
+import models
 import app as app_module
 from extensions import db
 
@@ -249,6 +250,22 @@ def test_delete_student_api(client):
     assert get_response.status_code == 404
 
 
+def test_delete_student_with_enrolments(client):
+    register_and_login(client)
+    student_id, course_id = create_test_student_and_course()
+    enrol_response = client.post(
+        f"/api/students/{student_id}/courses",
+        json={"course_id": course_id}
+    )
+    assert enrol_response.status_code == 201
+    delete_response = client.delete(f"/api/students/{student_id}")
+    assert delete_response.status_code == 204
+    with app_module.app.app_context():
+        remaining = app_module.models.Enrolment.query.filter_by(
+            student_id=student_id
+        ).count()
+        assert remaining == 0
+
 def test_delete_student_api_not_found(client):
     register_and_login(client)
 
@@ -313,6 +330,17 @@ def test_add_course_api(client):
     assert response.json["course_name"] == "Java Basics"
 
 
+def test_duplicate_course_returns_409(client):
+    register_and_login(client)
+    payload = {
+        "course_name": "Duplicate Test Course",
+        "description": "Testing duplicate course"
+    }
+    first_response = client.post("/api/courses", json=payload)
+    second_response = client.post("/api/courses", json=payload)
+    assert first_response.status_code == 201
+    assert second_response.status_code == 409
+
 def test_delete_course_api(client):
     register_and_login(client)
 
@@ -362,8 +390,8 @@ def test_course_apis_require_login(client):
 
     response2 = client.delete("/api/courses/1")
 
-    assert response1.status_code == 302
-    assert response2.status_code == 302
+    assert response1.status_code == 401
+    assert response2.status_code == 401
 # DAY 7: VIEWER PERMISSION TESTS
 def register_viewer_and_login(client):
     client.post("/register", data={
@@ -611,3 +639,28 @@ def test_audit_logs_are_paginated(client):
     assert len(response.json["items"]) == 10
     assert response.json["total"] == 12
     assert response.json["total_pages"] == 2
+def test_adding_student_creates_audit_log(client):
+    register_and_login(client)
+    response = client.post("/api/students", json={
+        "name": "Audit Test Student",
+        "email": "auditstudent@example.com",
+        "college": "SAREC",
+        "branch": "IT"
+    })
+    assert response.status_code == 201
+    student_id = response.get_json()["id"]
+    with app_module.app.app_context():
+        audit = models.AuditLog.query.filter_by(
+            action="CREATE",
+            record_type="Student",
+            record_id=student_id
+        ).first()
+        assert audit is not None
+        assert audit.user_id is not None
+
+
+
+
+
+
+
