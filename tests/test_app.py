@@ -160,6 +160,12 @@ def test_login_with_wrong_password(client):
     assert "/login" in response.location
 
 
+def test_students_page_and_single_student_api_require_login(client):
+    page_response = client.get("/students")
+    api_response = client.get("/api/students/1")
+    assert page_response.status_code == 302
+    assert "/login" in page_response.location
+    assert api_response.status_code == 401
 def test_get_single_student_api(client):
     register_and_login(client)
 
@@ -179,6 +185,7 @@ def test_get_single_student_api(client):
 
 
 def test_get_single_student_not_found(client):
+    register_and_login(client)
     response = client.get("/api/students/999")
 
     assert response.status_code == 404
@@ -267,6 +274,27 @@ def test_delete_student_with_enrolments(client):
         ).count()
         assert remaining == 0
 
+def test_delete_student_page_removes_enrolments(client):
+    register_and_login(client)
+    student_id, course_id = create_test_student_and_course()
+    enrol_response = client.post(
+        f"/api/students/{student_id}/courses",
+        json={"course_id": course_id}
+    )
+    assert enrol_response.status_code == 201
+    delete_response = client.post(
+        f"/students/delete/{student_id}"
+    )
+    assert delete_response.status_code == 302
+    with app_module.app.app_context():
+        student = db.session.get(
+            app_module.models.Student, student_id
+        )
+        remaining = app_module.models.Enrolment.query.filter_by(
+            student_id=student_id
+        ).count()
+        assert student is None
+        assert remaining == 0
 def test_delete_student_api_not_found(client):
     register_and_login(client)
 
@@ -819,3 +847,4 @@ def test_admin_can_reply_update_status_and_audit(client):
         ).first()
         assert audit is not None
         assert not hasattr(audit, "message")
+

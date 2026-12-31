@@ -295,6 +295,7 @@ def add_student():
 
 # VIEW STUDENTS WITH SEARCH AND PAGINATION
 @app.route("/students")
+@login_required
 def students():
     search = request.args.get("search", "").strip()
     branch = request.args.get("branch", "").strip()
@@ -417,15 +418,25 @@ def edit_student(id):
 @admin_required
 def delete_student(id):
     conn = get_db_connection()
-    conn.execute("DELETE FROM students WHERE id = ?", (id,))
-    conn.commit()
-    log_audit("DELETE", "Student", id)
-    conn.close()
-
-    flash("Student deleted successfully!", "success")
-    return redirect(url_for("students"))
-
-
+    try:
+        student = conn.execute(
+            "SELECT * FROM students WHERE id = ?", (id,)
+        ).fetchone()
+        if not student:
+            flash("Student not found!", "danger")
+            return redirect(url_for("students"))
+        conn.execute(
+            "DELETE FROM enrolments WHERE student_id = ?", (id,)
+        )
+        conn.execute(
+            "DELETE FROM students WHERE id = ?", (id,)
+        )
+        conn.commit()
+        log_audit("DELETE", "Student", id)
+        flash("Student deleted successfully!", "success")
+        return redirect(url_for("students"))
+    finally:
+        conn.close()
 # GET STUDENTS API - SEARCH + PAGINATION
 @app.route("/api/students", methods=["GET"])
 @login_required
@@ -494,6 +505,7 @@ def get_students_api():
 
 # GET SINGLE STUDENT API
 @app.route("/api/students/<int:id>", methods=["GET"])
+@login_required
 def get_single_student_api(id):
     conn = get_db_connection()
 
