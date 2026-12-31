@@ -21,6 +21,11 @@
                 <a href="{{ url_for('add_student') }}">Add Student</a>
                 {% endif %}
                 <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('create_ticket') }}">Create Ticket</a>
+                <a href="{{ url_for('my_tickets') }}">My Tickets</a>
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('admin_tickets') }}">Admin Tickets</a>
+                {% endif %}
 
                 <span>Welcome, {{ current_user.name }}</span>
 

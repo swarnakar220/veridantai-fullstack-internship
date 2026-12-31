@@ -958,6 +958,131 @@ def delete_student_api(id):
 
 
 
+# USER SUPPORT TICKETS
+TICKET_CATEGORIES = [
+    "Technical Support",
+    "Account",
+    "Student Records",
+    "Courses",
+    "Other"
+]
+@app.route("/tickets/new", methods=["GET", "POST"])
+@login_required
+def create_ticket():
+    if request.method == "POST":
+        subject = request.form.get("subject", "").strip()
+        category = request.form.get("category", "").strip()
+        message = request.form.get("message", "").strip()
+        if not subject or len(subject) > 200:
+            flash("Subject is required and must be under 200 characters.", "error")
+            return render_template(
+                "create_ticket.html",
+                categories=TICKET_CATEGORIES
+            )
+        if category not in TICKET_CATEGORIES:
+            flash("Please select a valid category.", "error")
+            return render_template(
+                "create_ticket.html",
+                categories=TICKET_CATEGORIES
+            )
+        if not message:
+            flash("Message is required.", "error")
+            return render_template(
+                "create_ticket.html",
+                categories=TICKET_CATEGORIES
+            )
+        ticket = models.Ticket(
+            user_id=current_user.id,
+            subject=subject,
+            category=category,
+            message=message,
+            status="Open"
+        )
+        db.session.add(ticket)
+        db.session.commit()
+        log_audit("CREATE", "Ticket", ticket.id)
+        flash("Support ticket created successfully!", "success")
+        return redirect(url_for("my_tickets"))
+    return render_template(
+        "create_ticket.html",
+        categories=TICKET_CATEGORIES
+    )
+@app.route("/tickets")
+@login_required
+def my_tickets():
+    page = max(1, request.args.get("page", 1, type=int))
+    pagination = models.Ticket.query.filter_by(
+        user_id=current_user.id
+    ).order_by(
+        models.Ticket.created_at.desc()
+    ).paginate(page=page, per_page=10, error_out=False)
+    return render_template(
+        "my_tickets.html",
+        tickets=pagination.items,
+        pagination=pagination
+    )
+@app.route("/tickets/<int:ticket_id>")
+@login_required
+def ticket_detail(ticket_id):
+    ticket = models.Ticket.query.filter_by(
+        id=ticket_id,
+        user_id=current_user.id
+    ).first_or_404()
+    return render_template(
+        "ticket_detail.html",
+        ticket=ticket
+    )
+
+# ADMIN SUPPORT TICKETS
+TICKET_STATUSES = ["Open", "In Progress", "Resolved"]
+@app.route("/admin/tickets")
+@login_required
+@admin_required
+def admin_tickets():
+    page = max(1, request.args.get("page", 1, type=int))
+    status = request.args.get("status", "").strip()
+    category = request.args.get("category", "").strip()
+    query = models.Ticket.query
+    if status in TICKET_STATUSES:
+        query = query.filter_by(status=status)
+    if category in TICKET_CATEGORIES:
+        query = query.filter_by(category=category)
+    pagination = query.order_by(
+        models.Ticket.created_at.desc()
+    ).paginate(page=page, per_page=10, error_out=False)
+    return render_template(
+        "admin_tickets.html",
+        tickets=pagination.items,
+        pagination=pagination,
+        categories=TICKET_CATEGORIES,
+        statuses=TICKET_STATUSES,
+        selected_status=status,
+        selected_category=category
+    )
+@app.route("/admin/tickets/<int:ticket_id>/update", methods=["POST"])
+@login_required
+@admin_required
+def update_ticket(ticket_id):
+    ticket = models.Ticket.query.get_or_404(ticket_id)
+    new_status = request.form.get("status", "").strip()
+    admin_reply = request.form.get("admin_reply", "").strip()
+    if new_status not in TICKET_STATUSES:
+        flash("Invalid ticket status.", "error")
+        return redirect(url_for("admin_tickets"))
+    changed = False
+    if ticket.status != new_status:
+        ticket.status = new_status
+        changed = True
+    if admin_reply and ticket.admin_reply != admin_reply:
+        ticket.admin_reply = admin_reply
+        changed = True
+    if changed:
+        db.session.commit()
+        if ticket.status == new_status:
+            log_audit("TICKET_UPDATE", "Ticket", ticket.id)
+    flash("Ticket updated successfully.", "success")
+    return redirect(url_for("admin_tickets"))
+
 # JSON ERROR HANDLERS FOR API
 
 @app.errorhandler(400)

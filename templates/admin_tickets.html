@@ -1,0 +1,67 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h2>Support Ticket Management</h2>
+    <form method="GET" action="{{ url_for('admin_tickets') }}">
+        <label for="status">Filter by Status</label>
+        <select name="status" id="status">
+            <option value="">All Statuses</option>
+            {% for item in statuses %}
+            <option value="{{ item }}" {% if selected_status == item %}selected{% endif %}>
+                {{ item }}
+            </option>
+            {% endfor %}
+        </select>
+        <label for="category">Filter by Category</label>
+        <select name="category" id="category">
+            <option value="">All Categories</option>
+            {% for item in categories %}
+            <option value="{{ item }}" {% if selected_category == item %}selected{% endif %}>
+                {{ item }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Apply Filters</button>
+    </form>
+    {% if tickets %}
+    {% for ticket in tickets %}
+    <div class="ticket-card">
+        <hr>
+        <h3>Ticket #{{ ticket.id }} - {{ ticket.subject }}</h3>
+        <p><strong>User ID:</strong> {{ ticket.user_id }}</p>
+        <p><strong>Category:</strong> {{ ticket.category }}</p>
+        <p><strong>Message:</strong> {{ ticket.message }}</p>
+        <p><strong>Created:</strong> {{ ticket.created_at }}</p>
+        <p><strong>Current Status:</strong> {{ ticket.status }}</p>
+        <form method="POST"
+              action="{{ url_for('update_ticket', ticket_id=ticket.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="status-{{ ticket.id }}">Update Status</label>
+            <select name="status" id="status-{{ ticket.id }}" required>
+                {% for item in statuses %}
+                <option value="{{ item }}" {% if ticket.status == item %}selected{% endif %}>
+                    {{ item }}
+                </option>
+                {% endfor %}
+            </select>
+            <label for="reply-{{ ticket.id }}">Admin Reply</label>
+            <textarea name="admin_reply" id="reply-{{ ticket.id }}"
+                      rows="3">{{ ticket.admin_reply or '' }}</textarea>
+            <button type="submit">Update Ticket</button>
+        </form>
+    </div>
+    {% endfor %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin_tickets', page=pagination.prev_num, status=selected_status, category=selected_category) }}">Previous</a>
+        {% endif %}
+        Page {{ pagination.page }} of {{ pagination.pages }}
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin_tickets', page=pagination.next_num, status=selected_status, category=selected_category) }}">Next</a>
+        {% endif %}
+    </div>
+    {% else %}
+    <p>No support tickets found.</p>
+    {% endif %}
+</div>
+{% endblock %}

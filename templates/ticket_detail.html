@@ -1,0 +1,19 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h2>Ticket #{{ ticket.id }}</h2>
+    <p><strong>Subject:</strong> {{ ticket.subject }}</p>
+    <p><strong>Category:</strong> {{ ticket.category }}</p>
+    <p><strong>Status:</strong> {{ ticket.status }}</p>
+    <p><strong>Created:</strong> {{ ticket.created_at }}</p>
+    <h3>Your Message</h3>
+    <p>{{ ticket.message }}</p>
+    <h3>Admin Reply</h3>
+    {% if ticket.admin_reply %}
+        <p>{{ ticket.admin_reply }}</p>
+    {% else %}
+        <p>No reply yet. Please check again later.</p>
+    {% endif %}
+    <a href="{{ url_for('my_tickets') }}">Back to My Tickets</a>
+</div>
+{% endblock %}
