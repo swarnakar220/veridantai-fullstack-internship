@@ -122,3 +122,36 @@ class LoginAttempt(db.Model):
         nullable=False,
         server_default=db.func.current_timestamp()
     )
+class Ticket(db.Model):
+    __tablename__ = "tickets"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.BigInteger().with_variant(db.Integer, "sqlite"),
+        db.ForeignKey("users.id"),
+        nullable=False
+    )
+    subject = db.Column(db.String(200), nullable=False)
+    category = db.Column(db.String(100), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="Open",
+        server_default="Open"
+    )
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        server_default=db.func.current_timestamp()
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        server_default=db.func.current_timestamp(),
+        onupdate=db.func.current_timestamp()
+    )
+    user = db.relationship("User", backref="tickets")
+    __table_args__ = (
+        db.Index("idx_tickets_user_created", "user_id", "created_at"),
+    )
+    admin_reply = db.Column(db.Text, nullable=True)
