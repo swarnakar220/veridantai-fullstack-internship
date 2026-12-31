@@ -491,3 +491,23 @@ December 2026 â€“ March 2027
 - Admin-only audit logs API.
 - Authentication security improvements.
 - Automated audit logging tests.
+## Day 9 – Help Desk / Support Tickets
+### Features
+- Users can create support tickets and view only their own tickets.
+- My Tickets page with pagination.
+- Admin can view all tickets with status and category filters.
+- Admin can reply to tickets and update status (Open, In Progress, Resolved).
+- Audit logs record ticket changes without storing ticket message text.
+- Database migrations added for support tickets.
+### Testing
+- 7 new support ticket tests added.
+- Total test result: 52 passed.
+- GitHub Actions workflow: Passed.
+### Screenshots
+- My Tickets: `screenshots/my-tickets.png`
+- Admin Tickets: `screenshots/admin-tickets.png`
+- Pytest: `screenshots/pytest-day9.png`
+- GitHub Actions: `screenshots/github-actions-day9.png`
+### Links
+- Live App: https://veridantai-student-app.onrender.com
+- GitHub: https://github.com/swarnakar220/veridantai-fullstack-internship
