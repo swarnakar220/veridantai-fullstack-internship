@@ -1,4 +1,4 @@
-﻿from sqlalchemy import create_engine
+from sqlalchemy import create_engine
 import sys
 from pathlib import Path
 
@@ -668,3 +668,154 @@ def test_adding_student_creates_audit_log(client):
 
 
 
+# DAY 9: SUPPORT TICKET TESTS
+def test_user_can_create_ticket_and_audit_log(client):
+    register_viewer_and_login(client)
+    response = client.post("/tickets/new", data={
+        "subject": "Login issue",
+        "category": "Technical Support",
+        "message": "Unable to log in to my account."
+    })
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        ticket = models.Ticket.query.filter_by(
+            subject="Login issue"
+        ).first()
+        assert ticket is not None
+        assert ticket.status == "Open"
+        audit = models.AuditLog.query.filter_by(
+            record_type="Ticket",
+            record_id=ticket.id,
+            action="CREATE"
+        ).first()
+        assert audit is not None
+def test_user_can_only_see_own_tickets(client):
+    register_and_login(client)
+    client.post("/tickets/new", data={
+        "subject": "Admin user's ticket",
+        "category": "Account",
+        "message": "My account issue."
+    })
+    viewer_client = app_module.app.test_client()
+    register_viewer_and_login(viewer_client)
+    response = viewer_client.get("/tickets")
+    assert response.status_code == 200
+    assert b"Admin user's ticket" not in response.data
+def test_user_cannot_access_another_users_ticket(client):
+    # First user creates a private ticket
+    register_and_login(client)
+    create_response = client.post("/tickets/new", data={
+        "subject": "Private ticket",
+        "category": "Account",
+        "message": "Private issue."
+    })
+    assert create_response.status_code == 302
+    with app_module.app.app_context():
+        ticket = models.Ticket.query.filter_by(
+            subject="Private ticket"
+        ).first()
+        assert ticket is not None
+        ticket_id = ticket.id
+        owner_id = ticket.user_id
+    # Log out the first user
+    logout_response = client.post("/logout")
+    assert logout_response.status_code == 302
+    # Register and login as a different user
+    register_response = client.post("/register", data={
+        "name": "Viewer User",
+        "email": "viewer@example.com",
+        "password": "password123"
+    })
+    assert register_response.status_code == 302
+    login_response = client.post("/login", data={
+        "email": "viewer@example.com",
+        "password": "password123"
+    })
+    assert login_response.status_code == 302
+    with app_module.app.app_context():
+        viewer = models.User.query.filter_by(
+            email="viewer@example.com"
+        ).first()
+        assert viewer is not None
+        assert viewer.id != owner_id
+    # Different user must not access the ticket
+    response = client.get(f"/tickets/{ticket_id}")
+    assert response.status_code == 404
+
+def test_ticket_list_pagination(client):
+    register_viewer_and_login(client)
+    for number in range(11):
+        response = client.post("/tickets/new", data={
+            "subject": f"Test ticket {number}",
+            "category": "Other",
+            "message": f"Test message {number}"
+        })
+        assert response.status_code == 302
+    response = client.get("/tickets?page=1")
+    assert response.status_code == 200
+    assert b"Page 1 of 2" in response.data
+def test_viewer_cannot_access_admin_tickets(client):
+    register_viewer_and_login(client)
+    response = client.get("/admin/tickets")
+    assert response.status_code == 403
+def test_admin_can_filter_tickets(client):
+    register_and_login(client)
+    client.post("/tickets/new", data={
+        "subject": "Account problem",
+        "category": "Account",
+        "message": "Account issue."
+    })
+    client.post("/tickets/new", data={
+        "subject": "Technical problem",
+        "category": "Technical Support",
+        "message": "Technical issue."
+    })
+    with app_module.app.app_context():
+        ticket = models.Ticket.query.filter_by(
+            subject="Account problem"
+        ).first()
+        ticket_id = ticket.id
+    client.post(
+        f"/admin/tickets/{ticket_id}/update",
+        data={
+            "status": "In Progress",
+            "admin_reply": "We are checking your account issue."
+        }
+    )
+    response = client.get(
+        "/admin/tickets?status=In%20Progress&category=Account"
+    )
+    assert response.status_code == 200
+    assert b"Account problem" in response.data
+    assert b"Technical problem" not in response.data
+def test_admin_can_reply_update_status_and_audit(client):
+    register_and_login(client)
+    client.post("/tickets/new", data={
+        "subject": "Status update test",
+        "category": "Courses",
+        "message": "Course access is not working."
+    })
+    with app_module.app.app_context():
+        ticket = models.Ticket.query.filter_by(
+            subject="Status update test"
+        ).first()
+        ticket_id = ticket.id
+    response = client.post(
+        f"/admin/tickets/{ticket_id}/update",
+        data={
+            "status": "Resolved",
+            "admin_reply": "Your course access has been restored."
+        }
+    )
+    assert response.status_code == 302
+    with app_module.app.app_context():
+        ticket = db.session.get(models.Ticket, ticket_id)
+        assert ticket.status == "Resolved"
+        assert ticket.admin_reply == "Your course access has been restored."
+        audit = models.AuditLog.query.filter_by(
+            record_type="Ticket",
+            record_id=ticket_id,
+            action="TICKET_UPDATE"
+        ).first()
+        assert audit is not None
+        assert not hasattr(audit, "message")
